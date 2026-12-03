@@ -15,7 +15,7 @@ export async function POST(
 
   const { data: exam } = await supabase
     .from("exams")
-    .select("id, title, status")
+    .select("id, title, status, exam_mode, live_start_at, live_end_at")
     .eq("id", examId)
     .maybeSingle();
 
@@ -23,6 +23,20 @@ export async function POST(
     return NextResponse.json(
       { code: "EXAM_NOT_FOUND", message: "এক্সামটি পাওয়া যায়নি।" },
       { status: 404 }
+    );
+  }
+
+  if (
+    exam.exam_mode === "SCHEDULED_LIVE" &&
+    (!exam.live_start_at || !exam.live_end_at)
+  ) {
+    return NextResponse.json(
+      {
+        code: "VALIDATION_ERROR",
+        message:
+          "লাইভ এক্সাম প্রকাশ করার আগে সেটিংস থেকে শুরু ও শেষের তারিখ-সময় নির্ধারণ করুন।",
+      },
+      { status: 400 }
     );
   }
 

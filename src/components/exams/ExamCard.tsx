@@ -15,8 +15,8 @@ export interface PublicExamCardItem {
   exam_mode?: ExamMode;
   package_id?: string | null;
   packageTitle?: string | null;
-  live_start_at: string;
-  live_end_at: string;
+  live_start_at: string | null;
+  live_end_at: string | null;
   duration_minutes: number;
   marks_per_question: number;
   negative_marking_enabled: boolean;

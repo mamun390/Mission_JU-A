@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { MessageCircle, Package, Plus, Save, Trash2 } from "lucide-react";
+import { Edit, MessageCircle, Package, Plus, Save, Trash2, X } from "lucide-react";
 
 interface AdminPackage {
   id: string;
@@ -20,13 +20,15 @@ export default function AdminPackagesPage() {
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [waSaving, setWaSaving] = useState(false);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [prepFocus, setPrepFocus] = useState("JU A Unit Admission Preparation");
   const [subjects, setSubjects] = useState("");
   const [plannedExamCount, setPlannedExamCount] = useState(10);
   const [priceBdt, setPriceBdt] = useState(500);
   const [description, setDescription] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [isActive, setIsActive] = useState(true);
+  const [savingPkg, setSavingPkg] = useState(false);
 
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -43,6 +45,33 @@ export default function AdminPackagesPage() {
   useEffect(() => {
     void loadPackages();
   }, [loadPackages]);
+
+  function resetForm() {
+    setEditingId(null);
+    setTitle("");
+    setPrepFocus("JU A Unit Admission Preparation");
+    setSubjects("");
+    setPlannedExamCount(10);
+    setPriceBdt(500);
+    setDescription("");
+    setIsActive(true);
+  }
+
+  function startEdit(pkg: AdminPackage) {
+    setEditingId(pkg.id);
+    setTitle(pkg.title);
+    setPrepFocus(pkg.prep_focus);
+    setSubjects(pkg.subjects);
+    setPlannedExamCount(pkg.planned_exam_count);
+    setPriceBdt(pkg.price_bdt);
+    setDescription(pkg.description ?? "");
+    setIsActive(pkg.is_active);
+    setMsg(null);
+    setErr(null);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
 
   async function saveWhatsApp(e: React.FormEvent) {
     e.preventDefault();
@@ -62,37 +91,45 @@ export default function AdminPackagesPage() {
     }
   }
 
-  async function createPackage(e: React.FormEvent) {
+  async function handleSavePackage(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setMsg(null);
-    setCreating(true);
+    setSavingPkg(true);
+
+    const payload = {
+      title,
+      prepFocus,
+      subjects,
+      plannedExamCount: Number(plannedExamCount),
+      priceBdt: Number(priceBdt),
+      description: description || null,
+      isActive,
+    };
+
     try {
-      const res = await fetch("/api/admin/packages", {
-        method: "POST",
+      const url = editingId
+        ? `/api/admin/packages/${editingId}`
+        : "/api/admin/packages";
+      const res = await fetch(url, {
+        method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          prepFocus,
-          subjects,
-          plannedExamCount: Number(plannedExamCount),
-          priceBdt: Number(priceBdt),
-          description: description || null,
-          isActive: true,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
-        setErr(data.message ?? "প্যাকেজ তৈরি করা যায়নি।");
+        setErr(data.message ?? "প্যাকেজ সংরক্ষণ করা যায়নি।");
         return;
       }
-      setTitle("");
-      setSubjects("");
-      setDescription("");
-      setMsg(`"${data.package.title}" প্যাকেজ তৈরি হয়েছে।`);
+      setMsg(
+        editingId
+          ? `"${data.package.title}" প্যাকেজ আপডেট হয়েছে।`
+          : `"${data.package.title}" প্যাকেজ তৈরি হয়েছে।`
+      );
+      resetForm();
       await loadPackages();
     } finally {
-      setCreating(false);
+      setSavingPkg(false);
     }
   }
 
@@ -115,6 +152,7 @@ export default function AdminPackagesPage() {
 
   async function deletePackage(id: string) {
     await fetch(`/api/admin/packages/${id}`, { method: "DELETE" });
+    if (editingId === id) resetForm();
     await loadPackages();
   }
 
@@ -126,7 +164,7 @@ export default function AdminPackagesPage() {
           এক্সাম প্যাকেজ ও WhatsApp পেমেন্ট সেটিংস
         </h1>
         <p className="mt-1 text-sm text-[#5C4D47]">
-          JU A Full, JU A H.Math, JU A Physics, JU A Chemistry ইত্যাদি প্যাকেজ তৈরি করুন এবং পেমেন্টের জন্য WhatsApp নম্বর সেট করুন।
+          JU A Full, JU A H.Math, JU A Physics, JU A Chemistry ইত্যাদি প্যাকেজ তৈরি ও আপডেট করুন এবং পেমেন্টের জন্য WhatsApp নম্বর সেট করুন।
         </p>
       </div>
 
@@ -169,13 +207,27 @@ export default function AdminPackagesPage() {
         </form>
       </section>
 
-      {/* Create New Package */}
+      {/* Create or Edit Package */}
       <section className="rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-[#7C2D1D]">
-          নতুন এক্সাম প্যাকেজ তৈরি করুন
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-[#7C2D1D]">
+            {editingId
+              ? "প্যাকেজ সম্পাদনা করুন"
+              : "নতুন এক্সাম প্যাকেজ তৈরি করুন"}
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#5C4D47]"
+            >
+              <X className="h-3.5 w-3.5" />
+              বাতিল করুন
+            </button>
+          )}
+        </div>
 
-        <form onSubmit={createPackage} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <form onSubmit={handleSavePackage} className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[#7C2D1D]">
               প্যাকেজের নাম *
@@ -257,14 +309,28 @@ export default function AdminPackagesPage() {
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#7C2D1D]">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 accent-[#9E3E28]"
+              />
+              প্যাকেজটি সক্রিয় রাখুন
+            </label>
+
             <button
               type="submit"
-              disabled={creating}
+              disabled={savingPkg}
               className="inline-flex items-center gap-2 rounded-xl bg-[#9E3E28] px-5 py-2.5 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
             >
-              <Plus className="h-4 w-4" />
-              {creating ? "তৈরি হচ্ছে..." : "প্যাকেজ তৈরি করুন"}
+              {editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {savingPkg
+                ? "সংরক্ষণ হচ্ছে..."
+                : editingId
+                  ? "প্যাকেজ আপডেট করুন"
+                  : "প্যাকেজ তৈরি করুন"}
             </button>
           </div>
         </form>
@@ -309,7 +375,15 @@ export default function AdminPackagesPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => startEdit(p)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E6DDD4] bg-white px-3 py-1.5 text-xs font-bold text-[#7C2D1D] hover:bg-[#F5EBE6]"
+                >
+                  <Edit className="h-3.5 w-3.5" />
+                  সম্পাদনা
+                </button>
                 <button
                   type="button"
                   onClick={() => void toggleActive(p)}

@@ -28,6 +28,10 @@ export const registerSchema = z.object({
     .string()
     .min(6, "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
     .max(100, "পাসওয়ার্ড অত্যন্ত দীর্ঘ"),
+  collegeName: z.string().trim().max(200).optional().nullable(),
+  hscBatch: z.string().trim().max(40).optional().nullable(),
+  guardianPhone: z.string().trim().max(24).optional().nullable(),
+  address: z.string().trim().max(500).optional().nullable(),
   packageId: z.string().uuid().optional().nullable(),
   setupAsAdmin: z.boolean().optional(),
 });
@@ -59,8 +63,8 @@ export const examCreateSchema = z
       .optional()
       .default("SCHEDULED_LIVE"),
     packageId: z.string().uuid().optional().nullable(),
-    liveStartAt: z.string().datetime({ offset: true }),
-    liveEndAt: z.string().datetime({ offset: true }),
+    liveStartAt: z.string().datetime({ offset: true }).optional().nullable(),
+    liveEndAt: z.string().datetime({ offset: true }).optional().nullable(),
     durationMinutes: z.number().int().min(1, "সময়সীমা কমপক্ষে ১ মিনিট হতে হবে").max(600),
     marksPerQuestion: z.number().min(0).max(100),
     negativeMarkingEnabled: z.boolean(),
@@ -71,14 +75,25 @@ export const examCreateSchema = z
     resultReleaseAt: z.string().datetime({ offset: true }).optional().nullable(),
   })
   .superRefine((data, ctx) => {
-    const start = new Date(data.liveStartAt).getTime();
-    const end = new Date(data.liveEndAt).getTime();
-    if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+    const hasStart = Boolean(data.liveStartAt);
+    const hasEnd = Boolean(data.liveEndAt);
+    if (hasStart !== hasEnd) {
       ctx.addIssue({
         code: "custom",
         path: ["liveEndAt"],
-        message: "লাইভ শেষ হওয়ার সময় শুরু হওয়ার সময়ের পরে হতে হবে",
+        message: "শুরু ও শেষ উভয় সময়ই দিন অথবা খালি রাখুন।",
       });
+    }
+    if (hasStart && hasEnd) {
+      const start = new Date(data.liveStartAt!).getTime();
+      const end = new Date(data.liveEndAt!).getTime();
+      if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["liveEndAt"],
+          message: "লাইভ শেষ হওয়ার সময় শুরু হওয়ার সময়ের পরে হতে হবে",
+        });
+      }
     }
     if (data.resultPolicy === "CUSTOM_TIME") {
       if (!data.resultReleaseAt || Number.isNaN(new Date(data.resultReleaseAt).getTime())) {
@@ -170,4 +185,15 @@ export const noticeSchema = z.object({
   title: z.string().trim().min(2, "শিরোনাম দিন").max(200),
   body: z.string().trim().min(2, "বিস্তারিত দিন").max(2000),
   isActive: z.boolean().default(true),
+});
+
+export const adminStudentUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  phone: phoneSchema.optional(),
+  collegeName: z.string().trim().max(200).optional().nullable(),
+  hscBatch: z.string().trim().max(40).optional().nullable(),
+  guardianPhone: z.string().trim().max(24).optional().nullable(),
+  address: z.string().trim().max(500).optional().nullable(),
+  isBlocked: z.boolean().optional(),
+  newPassword: z.string().min(6).max(100).optional(),
 });

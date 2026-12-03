@@ -10,10 +10,18 @@ export async function GET(req: Request) {
   if (auth.error) return auth.error;
 
   const url = new URL(req.url);
+  const countOnly = url.searchParams.get("countOnly") === "1";
   const statusFilter = url.searchParams.get("status") || "ALL";
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
 
   const supabase = getSupabaseAdmin();
+  if (countOnly) {
+    const { count } = await supabase
+      .from("package_enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "PENDING");
+    return NextResponse.json({ pendingCount: count ?? 0 });
+  }
   let query = supabase
     .from("package_enrollments")
     .select(

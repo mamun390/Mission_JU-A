@@ -28,6 +28,9 @@ function RegisterFormInner() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [collegeName, setCollegeName] = useState("");
+  const [hscBatch, setHscBatch] = useState("");
+  const [guardianPhone, setGuardianPhone] = useState("");
   const [needsInitialAdmin, setNeedsInitialAdmin] = useState(false);
   const [setupAsAdmin, setSetupAsAdmin] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -76,6 +79,9 @@ function RegisterFormInner() {
           name,
           phone,
           password,
+          collegeName: collegeName || null,
+          hscBatch: hscBatch || null,
+          guardianPhone: guardianPhone || null,
           packageId: !setupAsAdmin && selectedPackageId ? selectedPackageId : null,
           setupAsAdmin: needsInitialAdmin ? setupAsAdmin : false,
         }),
@@ -225,6 +231,47 @@ function RegisterFormInner() {
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
             />
           </div>
+
+          {!setupAsAdmin && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#7C2D1D]">
+                  কলেজের নাম (ঐচ্ছিক)
+                </label>
+                <input
+                  type="text"
+                  value={collegeName}
+                  onChange={(e) => setCollegeName(e.target.value)}
+                  placeholder="যেমন: নটর ডেম কলেজ / ঢাকা কলেজ"
+                  className="mt-1 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#7C2D1D]">
+                  HSC ব্যাচ (ঐচ্ছিক)
+                </label>
+                <input
+                  type="text"
+                  value={hscBatch}
+                  onChange={(e) => setHscBatch(e.target.value)}
+                  placeholder="HSC 2026"
+                  className="mt-1 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#7C2D1D]">
+                  অভিভাবকের মোবাইল (ঐচ্ছিক)
+                </label>
+                <input
+                  type="tel"
+                  value={guardianPhone}
+                  onChange={(e) => setGuardianPhone(e.target.value)}
+                  placeholder="01XXXXXXXXX"
+                  className="mt-1 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+          )}
 
           {!setupAsAdmin && packages.length > 0 && (
             <div className="space-y-2 rounded-xl border border-[#E6DDD4] bg-[#F5EBE6]/50 p-3.5">

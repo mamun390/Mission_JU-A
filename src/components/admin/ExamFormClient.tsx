@@ -14,8 +14,8 @@ interface ExamFormInitial {
   category?: string | null;
   exam_mode?: ExamMode;
   package_id?: string | null;
-  live_start_at?: string;
-  live_end_at?: string;
+  live_start_at?: string | null;
+  live_end_at?: string | null;
   duration_minutes?: number;
   marks_per_question?: number;
   negative_marking_enabled?: boolean;
@@ -42,13 +42,6 @@ export function ExamFormClient({
   const router = useRouter();
   const isEdit = Boolean(initial?.id);
 
-  const defaultStart = toDhakaInputValue(
-    initial?.live_start_at ?? new Date(Date.now() + 3600_000).toISOString()
-  );
-  const defaultEnd = toDhakaInputValue(
-    initial?.live_end_at ?? new Date(Date.now() + 7200_000).toISOString()
-  );
-
   const [packages, setPackages] = useState<PackageOption[]>([]);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [examMode, setExamMode] = useState<ExamMode>(
@@ -62,8 +55,24 @@ export function ExamFormClient({
     initial?.instructions ??
       "১. প্রতিটি প্রশ্নের ৪টি অপশন থেকে সঠিক উত্তর নির্বাচন করুন।\n২. নির্ধারিত সময় শেষ হলে পরীক্ষা স্বয়ংক্রিয়ভাবে সাবমিট হবে।"
   );
-  const [liveStart, setLiveStart] = useState(defaultStart);
-  const [liveEnd, setLiveEnd] = useState(defaultEnd);
+
+  // Allow building draft exam models before setting dates!
+  const [scheduleLater, setScheduleLater] = useState(
+    isEdit ? !initial?.live_start_at || !initial?.live_end_at : false
+  );
+  const [liveStart, setLiveStart] = useState(
+    toDhakaInputValue(
+      initial?.live_start_at ??
+        (isEdit ? null : new Date(Date.now() + 3600_000).toISOString())
+    )
+  );
+  const [liveEnd, setLiveEnd] = useState(
+    toDhakaInputValue(
+      initial?.live_end_at ??
+        (isEdit ? null : new Date(Date.now() + 7200_000).toISOString())
+    )
+  );
+
   const [durationMinutes, setDurationMinutes] = useState(
     initial?.duration_minutes ?? 60
   );
@@ -106,14 +115,18 @@ export function ExamFormClient({
     setError(null);
     setSaving(true);
 
-    const effectiveStart =
-      examMode === "SCHEDULED_LIVE"
-        ? dhakaInputToIso(liveStart)
-        : new Date().toISOString();
-    const effectiveEnd =
-      examMode === "SCHEDULED_LIVE"
-        ? dhakaInputToIso(liveEnd)
-        : new Date(Date.now() + 365 * 24 * 3600_000).toISOString();
+    let effectiveStart: string | null = null;
+    let effectiveEnd: string | null = null;
+
+    if (examMode === "SCHEDULED_LIVE") {
+      if (!scheduleLater) {
+        effectiveStart = liveStart ? dhakaInputToIso(liveStart) : null;
+        effectiveEnd = liveEnd ? dhakaInputToIso(liveEnd) : null;
+      }
+    } else {
+      effectiveStart = new Date().toISOString();
+      effectiveEnd = new Date(Date.now() + 365 * 24 * 3600_000).toISOString();
+    }
 
     const payload = {
       title,
@@ -208,7 +221,7 @@ export function ExamFormClient({
             className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
           >
             <option value="SCHEDULED_LIVE">
-              নির্ধারিত লাইভ এক্সাম (Schedule + Merit List)
+              নির্ধারিত লাইভ এক্সাম (Schedule + Calendar + Merit List)
             </option>
             <option value="SELF_TEST">
               সেল্ফ টেস্ট (প্যাকেজ অনুমোদিত যেকোনো সময়)
@@ -273,35 +286,51 @@ export function ExamFormClient({
         </div>
 
         {examMode === "SCHEDULED_LIVE" && (
-          <>
-            <div>
-              <label className="block text-sm font-semibold text-[#7C2D1D]">
-                লাইভ শুরু (বাংলাদেশ সময়) *
-              </label>
+          <div className="space-y-3 rounded-xl border border-[#E6DDD4] bg-[#F5EBE6]/50 p-4 sm:col-span-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#7C2D1D]">
               <input
-                type="datetime-local"
-                required
+                type="checkbox"
                 disabled={locked}
-                value={liveStart}
-                onChange={(e) => setLiveStart(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+                checked={scheduleLater}
+                onChange={(e) => setScheduleLater(e.target.checked)}
+                className="h-4 w-4 accent-[#9E3E28]"
               />
-            </div>
+              <span>
+                সময়সূচি পরে নির্ধারণ করব (আগে মডেল ও প্রশ্ন Draft হিসেবে তৈরি করে রাখুন)
+              </span>
+            </label>
 
-            <div>
-              <label className="block text-sm font-semibold text-[#7C2D1D]">
-                লাইভ শেষ (বাংলাদেশ সময়) *
-              </label>
-              <input
-                type="datetime-local"
-                required
-                disabled={locked}
-                value={liveEnd}
-                onChange={(e) => setLiveEnd(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
-              />
-            </div>
-          </>
+            {!scheduleLater && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#7C2D1D]">
+                    লাইভ শুরু (বাংলাদেশ সময়) *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required={!scheduleLater}
+                    disabled={locked}
+                    value={liveStart}
+                    onChange={(e) => setLiveStart(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#7C2D1D]">
+                    লাইভ শেষ (বাংলাদেশ সময়) *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required={!scheduleLater}
+                    disabled={locked}
+                    value={liveEnd}
+                    onChange={(e) => setLiveEnd(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
         <div>

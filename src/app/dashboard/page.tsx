@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Award, BookOpen, IdCard, Package } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CalendarDays,
+  Clock,
+  IdCard,
+  Package,
+} from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import {
   canTakePractice,
   computeExamLifecycle,
+  formatDhakaDateOnly,
   formatDhakaDateTime,
+  formatDhakaTimeOnly,
   isResultReleased,
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
@@ -36,8 +46,8 @@ export default async function DashboardPage() {
         "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title)"
       )
       .eq("status", "PUBLISHED")
-      .order("live_start_at", { ascending: false })
-      .limit(15),
+      .order("live_start_at", { ascending: true, nullsFirst: false })
+      .limit(30),
     supabase
       .from("exam_attempts")
       .select(
@@ -85,11 +95,24 @@ export default async function DashboardPage() {
     };
   });
 
-  const liveOrUpcoming = enriched.filter(
+  // Exam calendar: scheduled live exams (upcoming or currently live) sorted chronologically
+  const calendarExams = enriched
+    .filter(
+      (e) =>
+        e.exam_mode === "SCHEDULED_LIVE" &&
+        (e.lifecycle === "LIVE" || e.lifecycle === "UPCOMING") &&
+        Boolean(e.live_start_at)
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.live_start_at!).getTime() -
+        new Date(b.live_start_at!).getTime()
+    );
+
+  const reExamAndSelfTests = enriched.filter(
     (e) =>
-      e.lifecycle === "LIVE" ||
-      e.lifecycle === "UPCOMING" ||
-      e.lifecycle === "SELF_TEST_OPEN"
+      e.exam_mode === "SELF_TEST" ||
+      (e.exam_mode === "SCHEDULED_LIVE" && e.practiceAvailable)
   );
   const whatsappNumber = waSetting?.value ?? "";
 
@@ -139,6 +162,88 @@ export default async function DashboardPage() {
           </div>
         </div>
 
+        {/* Exam Calendar Section */}
+        <section className="rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-xl font-bold text-[#7C2D1D]">
+                <CalendarDays className="h-5 w-5 text-[#9E3E28]" />
+                পরীক্ষার সময়সূচি ক্যালেন্ডার (Exam Calendar)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#5C4D47]">
+                আসন্ন ও চলমান লাইভ পরীক্ষাগুলো কবে ও কখন অনুষ্ঠিত হবে (বাংলাদেশ সময়)।
+              </p>
+            </div>
+            <Link
+              href="/exams?filter=upcoming"
+              className="text-xs font-semibold text-[#9E3E28] hover:underline"
+            >
+              সব আসন্ন এক্সাম →
+            </Link>
+          </div>
+
+          {calendarExams.length > 0 ? (
+            <div className="mt-4 space-y-3">
+              {calendarExams.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3 py-2 text-center">
+                      <p className="text-[11px] font-bold text-[#9E3E28]">
+                        {formatDhakaDateOnly(ex.live_start_at)}
+                      </p>
+                      <p className="mt-0.5 flex items-center justify-center gap-1 text-xs font-bold text-[#7C2D1D]">
+                        <Clock className="h-3 w-3" />
+                        {formatDhakaTimeOnly(ex.live_start_at)}
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            ex.lifecycle === "LIVE"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {ex.lifecycle === "LIVE" ? "লাইভ চলছে" : "আসন্ন"}
+                        </span>
+                        {ex.packageTitle && (
+                          <span className="rounded-full bg-[#F5EBE6] px-2 py-0.5 text-[10px] font-bold text-[#7C2D1D]">
+                            {ex.packageTitle}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 font-bold text-[#7C2D1D]">{ex.title}</p>
+                      <p className="text-xs text-[#5C4D47]">
+                        সময়: {formatDhakaTimeOnly(ex.live_start_at)} —{" "}
+                        {formatDhakaTimeOnly(ex.live_end_at)} • সময়সীমা:{" "}
+                        {ex.duration_minutes} মিনিট • {ex.questionCount} প্রশ্ন
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/exams/${ex.id}`}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold ${
+                      ex.lifecycle === "LIVE"
+                        ? "bg-red-600 text-white hover:bg-red-700"
+                        : "bg-[#9E3E28] text-[#FAF7F2] hover:bg-[#7C2D1D]"
+                    }`}
+                  >
+                    {ex.lifecycle === "LIVE" ? "এক্সাম দিন" : "বিস্তারিত"}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] p-5 text-sm text-[#5C4D47]">
+              এই মুহূর্তে ক্যালেন্ডারে কোনো আসন্ন লাইভ পরীক্ষা নির্ধারিত নেই।
+            </div>
+          )}
+        </section>
+
         {/* Enrollments & WhatsApp Payment */}
         <section>
           <div className="flex items-center justify-between gap-3">
@@ -186,19 +291,23 @@ export default async function DashboardPage() {
           )}
         </section>
 
+        {/* Self Test & Re-Exam / Missed Live Exams */}
         <section>
           <h2 className="text-xl font-bold text-[#7C2D1D]">
-            লাইভ, আসন্ন ও সেল্ফ টেস্ট
+            সেল্ফ টেস্ট ও রি-এক্সাম (মিস করলেও যেকোনো সময় দিন)
           </h2>
-          {liveOrUpcoming.length > 0 ? (
+          <p className="mt-0.5 text-xs text-[#5C4D47]">
+            লাইভ এক্সাম শেষ হয়ে গেলে বা মিস করলেও নিচের পরীক্ষাগুলো যেকোনো সময় দিতে পারবেন।
+          </p>
+          {reExamAndSelfTests.length > 0 ? (
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {liveOrUpcoming.map((exam) => (
+              {reExamAndSelfTests.map((exam) => (
                 <ExamCard key={exam.id} exam={exam} />
               ))}
             </div>
           ) : (
             <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 text-sm text-[#5C4D47]">
-              বর্তমানে কোনো লাইভ বা সেল্ফ টেস্ট পরীক্ষা প্রকাশিত নেই।
+              বর্তমানে কোনো সেল্ফ টেস্ট বা রি-এক্সাম নেই।
             </div>
           )}
         </section>
@@ -233,7 +342,7 @@ export default async function DashboardPage() {
                       <p className="mt-0.5 text-xs text-[#5C4D47]">
                         {a.attempt_type === "OFFICIAL_LIVE"
                           ? "অফিশিয়াল লাইভ"
-                          : "প্র্যাকটিস / সেল্ফ টেস্ট"}{" "}
+                          : "রি-এক্সাম / সেল্ফ টেস্ট"}{" "}
                         • {formatDhakaDateTime(a.submitted_at)}
                       </p>
                     </div>

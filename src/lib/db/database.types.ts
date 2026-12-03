@@ -352,8 +352,8 @@ export type Database = {
           exam_mode: Database["public"]["Enums"]["exam_mode"]
           id: string
           instructions: string | null
-          live_end_at: string
-          live_start_at: string
+          live_end_at: string | null
+          live_start_at: string | null
           marks_per_question: number
           negative_mark_value: number
           negative_marking_enabled: boolean
@@ -379,8 +379,8 @@ export type Database = {
           exam_mode?: Database["public"]["Enums"]["exam_mode"]
           id?: string
           instructions?: string | null
-          live_end_at: string
-          live_start_at: string
+          live_end_at?: string | null
+          live_start_at?: string | null
           marks_per_question?: number
           negative_mark_value?: number
           negative_marking_enabled?: boolean
@@ -405,8 +405,8 @@ export type Database = {
           exam_mode?: Database["public"]["Enums"]["exam_mode"]
           id?: string
           instructions?: string | null
-          live_end_at?: string
-          live_start_at?: string
+          live_end_at?: string | null
+          live_start_at?: string | null
           marks_per_question?: number
           negative_mark_value?: number
           negative_marking_enabled?: boolean
@@ -688,7 +688,12 @@ export type Database = {
       users: {
         Row: {
           active_session_id: string | null
+          address: string | null
+          college_name: string | null
           created_at: string
+          encrypted_password: string | null
+          guardian_phone: string | null
+          hsc_batch: string | null
           id: string
           is_blocked: boolean
           name: string
@@ -701,7 +706,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active_session_id?: string | null
+          address?: string | null
+          college_name?: string | null
           created_at?: string
+          encrypted_password?: string | null
+          guardian_phone?: string | null
+          hsc_batch?: string | null
           id?: string
           is_blocked?: boolean
           name: string
@@ -713,7 +723,12 @@ export type Database = {
         }
         Update: {
           active_session_id?: string | null
+          address?: string | null
+          college_name?: string | null
           created_at?: string
+          encrypted_password?: string | null
+          guardian_phone?: string | null
+          hsc_batch?: string | null
           id?: string
           is_blocked?: boolean
           name?: string

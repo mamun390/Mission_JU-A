@@ -6,6 +6,7 @@ import {
   setSessionCookie,
   signSessionToken,
 } from "@/lib/auth/session";
+import { encryptPasswordForAdmin } from "@/lib/auth/password-vault";
 import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validation/schemas";
 
@@ -39,7 +40,17 @@ export async function POST(req: Request) {
     );
   }
 
-  const { name, phone, password, packageId, setupAsAdmin } = parsed.data;
+  const {
+    name,
+    phone,
+    password,
+    collegeName,
+    hscBatch,
+    guardianPhone,
+    address,
+    packageId,
+    setupAsAdmin,
+  } = parsed.data;
   const supabase = getSupabaseAdmin();
 
   const { data: existing } = await supabase
@@ -86,6 +97,7 @@ export async function POST(req: Request) {
   }
 
   const passwordHash = await hashPassword(password);
+  const encryptedPassword = encryptPasswordForAdmin(password);
   const sessionId = generateSessionId();
 
   const { data: created, error } = await supabase
@@ -94,6 +106,11 @@ export async function POST(req: Request) {
       name,
       phone,
       password_hash: passwordHash,
+      encrypted_password: encryptedPassword,
+      college_name: collegeName ?? null,
+      hsc_batch: hscBatch ?? null,
+      guardian_phone: guardianPhone ?? null,
+      address: address ?? null,
       role,
       active_session_id: sessionId,
     })

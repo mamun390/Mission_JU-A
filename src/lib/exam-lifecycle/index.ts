@@ -29,6 +29,8 @@ export function computeExamLifecycle(
   if (exam.exam_mode === "FREE_GUEST") return "FREE_OPEN";
   if (exam.exam_mode === "SELF_TEST") return "SELF_TEST_OPEN";
 
+  if (!exam.live_start_at || !exam.live_end_at) return "DRAFT";
+
   const nowMs = now.getTime();
   const startMs = new Date(exam.live_start_at).getTime();
   const endMs = new Date(exam.live_end_at).getTime();
@@ -50,6 +52,7 @@ export function isResultReleased(
   if (exam.exam_mode === "FREE_GUEST" || exam.exam_mode === "SELF_TEST") {
     return true;
   }
+  if (!exam.live_end_at) return false;
 
   const nowMs = now.getTime();
   const endMs = new Date(exam.live_end_at).getTime();
@@ -70,6 +73,7 @@ export function canTakePractice(
   if (exam.exam_mode === "SELF_TEST" || exam.exam_mode === "FREE_GUEST") {
     return true;
   }
+  if (!exam.live_end_at) return false;
   return now.getTime() > new Date(exam.live_end_at).getTime();
 }
 
@@ -88,9 +92,9 @@ export function lifecycleLabelBn(state: ComputedExamLifecycle): string {
     case "LIVE":
       return "লাইভ চলছে";
     case "RESULT_PENDING":
-      return "শেষ • রেজাল্ট অপেক্ষমাণ";
+      return "শেষ • প্র্যাকটিস উন্মুক্ত";
     case "RESULT_PUBLISHED":
-      return "প্র্যাকটিস / রেজাল্ট প্রকাশিত";
+      return "রি-এক্সাম / প্র্যাকটিস উন্মুক্ত";
   }
 }
 
@@ -133,7 +137,7 @@ export function buildWhatsAppPaymentUrl(
 }
 
 export function formatDhakaDateTime(iso: string | Date | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "সময় নির্ধারিত হয়নি";
   const d = typeof iso === "string" ? new Date(iso) : iso;
   if (Number.isNaN(d.getTime())) return "—";
   return new Intl.DateTimeFormat("bn-BD", {
@@ -141,6 +145,31 @@ export function formatDhakaDateTime(iso: string | Date | null | undefined): stri
     year: "numeric",
     month: "short",
     day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
+
+export function formatDhakaDateOnly(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("bn-BD", {
+    timeZone: "Asia/Dhaka",
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(d);
+}
+
+export function formatDhakaTimeOnly(iso: string | Date | null | undefined): string {
+  if (!iso) return "—";
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("bn-BD", {
+    timeZone: "Asia/Dhaka",
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
