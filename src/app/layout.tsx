@@ -25,7 +25,7 @@ export default function RootLayout({
       <body className="relative min-h-screen bg-[#FAF7F2] text-[#1F1715] antialiased">
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-[0.08]"
+          className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-[0.12]"
           style={{
             backgroundImage: "url('/images/ju-shaheed-minar.jpg')",
           }}

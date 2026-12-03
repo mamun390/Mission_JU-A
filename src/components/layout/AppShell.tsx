@@ -1,0 +1,196 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Award,
+  BookOpen,
+  Home,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Shield,
+  User,
+} from "lucide-react";
+
+export interface ShellUser {
+  id: string;
+  name: string;
+  phone: string;
+  role: "STUDENT" | "INSTRUCTOR" | "ADMIN";
+}
+
+export function AppShell({
+  user,
+  children,
+}: {
+  user: ShellUser | null;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  }
+
+  const isStaff = user?.role === "ADMIN" || user?.role === "INSTRUCTOR";
+
+  const navLinkClass = (href: string) => {
+    const active =
+      href === "/" ? pathname === "/" : pathname.startsWith(href);
+    return `rounded-lg px-3 py-2 text-sm font-medium transition ${
+      active
+        ? "bg-[#F5EBE6] text-[#7C2D1D] font-semibold"
+        : "text-[#5C4D47] hover:bg-[#F5EBE6]/70 hover:text-[#7C2D1D]"
+    }`;
+  };
+
+  const mobileTabClass = (href: string) => {
+    const active =
+      href === "/" ? pathname === "/" : pathname.startsWith(href);
+    return `flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium ${
+      active ? "text-[#9E3E28] font-semibold" : "text-[#5C4D47]"
+    }`;
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+      <header className="sticky top-0 z-30 border-b border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#9E3E28] text-base font-bold text-[#FAF7F2] shadow-sm">
+              JU
+            </span>
+            <div className="leading-tight">
+              <span className="block text-lg font-bold text-[#7C2D1D]">
+                Mission_JU-A
+              </span>
+              <span className="hidden text-[11px] text-[#5C4D47] sm:block">
+                JU A Unit Admission Preparation
+              </span>
+            </div>
+          </Link>
+
+          <nav className="hidden items-center gap-1 md:flex">
+            <Link href="/" className={navLinkClass("/")}>
+              হোম
+            </Link>
+            <Link href="/exams" className={navLinkClass("/exams")}>
+              এক্সামসমূহ
+            </Link>
+            <Link href="/my-results" className={navLinkClass("/my-results")}>
+              আমার রেজাল্ট
+            </Link>
+            {user && (
+              <Link href="/dashboard" className={navLinkClass("/dashboard")}>
+                ড্যাশবোর্ড
+              </Link>
+            )}
+            {isStaff && (
+              <Link href="/admin" className={navLinkClass("/admin")}>
+                অ্যাডমিন প্যানেল
+              </Link>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                <Link
+                  href="/profile"
+                  className="hidden items-center gap-1.5 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-1.5 text-sm font-medium text-[#7C2D1D] hover:bg-[#F5EBE6] sm:inline-flex"
+                >
+                  <User className="h-4 w-4" />
+                  <span className="max-w-[120px] truncate">{user.name}</span>
+                </Link>
+                {isStaff && (
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1 rounded-xl bg-[#9E3E28] px-3 py-1.5 text-xs font-semibold text-[#FAF7F2] hover:bg-[#7C2D1D] md:hidden"
+                  >
+                    <Shield className="h-3.5 w-3.5" />
+                    অ্যাডমিন
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3 py-1.5 text-xs font-semibold text-[#5C4D47] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">লগআউট</span>
+                </button>
+              </>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3 py-2 text-sm font-semibold text-[#7C2D1D] hover:bg-[#F5EBE6]"
+                >
+                  <LogIn className="h-4 w-4" />
+                  লগইন
+                </Link>
+                <Link
+                  href="/register"
+                  className="hidden rounded-xl bg-[#9E3E28] px-3.5 py-2 text-sm font-semibold text-[#FAF7F2] hover:bg-[#7C2D1D] sm:inline-flex"
+                >
+                  রেজিস্ট্রেশন
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">{children}</main>
+
+      <footer className="mt-16 border-t border-[#E6DDD4] bg-[#5C1F14] text-[#F5EBE6]">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:text-left">
+          <div>
+            <p className="text-base font-bold text-[#FAF7F2]">Mission_JU-A</p>
+            <p className="text-xs text-[#F5EBE6]/80">
+              জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতি • অনলাইন MCQ পরীক্ষা প্ল্যাটফর্ম
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
+            <Link href="/exams" className="hover:underline">
+              এক্সামসমূহ
+            </Link>
+            <Link href="/my-results" className="hover:underline">
+              আমার রেজাল্ট
+            </Link>
+            <Link href="/login" className="hover:underline">
+              লগইন
+            </Link>
+          </div>
+        </div>
+      </footer>
+
+      {/* Mobile bottom navigation */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md md:hidden">
+        <Link href="/" className={mobileTabClass("/")}>
+          <Home className="h-5 w-5" />
+          <span>হোম</span>
+        </Link>
+        <Link href="/exams" className={mobileTabClass("/exams")}>
+          <BookOpen className="h-5 w-5" />
+          <span>এক্সাম</span>
+        </Link>
+        <Link href="/my-results" className={mobileTabClass("/my-results")}>
+          <Award className="h-5 w-5" />
+          <span>রেজাল্ট</span>
+        </Link>
+        <Link
+          href={user ? "/dashboard" : "/login"}
+          className={mobileTabClass(user ? "/dashboard" : "/login")}
+        >
+          {user ? <LayoutDashboard className="h-5 w-5" /> : <User className="h-5 w-5" />}
+          <span>{user ? "প্রোফাইল" : "লগইন"}</span>
+        </Link>
+      </nav>
+    </div>
+  );
+}
