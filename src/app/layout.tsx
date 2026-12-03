@@ -22,7 +22,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="bn" className={hindSiliguri.variable}>
-      <body className="min-h-screen bg-white text-slate-900 antialiased">
+      <body className="relative min-h-screen bg-[#FAF7F2] text-[#1F1715] antialiased">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat opacity-[0.08]"
+          style={{
+            backgroundImage: "url('/images/ju-shaheed-minar.jpg')",
+          }}
+        />
         {children}
       </body>
     </html>

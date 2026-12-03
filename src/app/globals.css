@@ -1,22 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --color-primary: #38b6ff;
-  --color-primary-dark: #0f3d6e;
-  --color-deep-navy: #0a2540;
-  --color-soft-blue: #f0f9ff;
-  --color-bg: #ffffff;
-  --color-border: #e2e8f0;
-  --color-text: #0f172a;
-  --color-muted: #475569;
-  --color-success: #16a34a;
-  --color-danger: #dc2626;
-  --color-live: #ea5808;
-  --color-review: #d97706;
+  /* Core brand: JU Shaheed Minar terracotta & warm off-white */
+  --color-minar: #9e3e28;
+  --color-minar-dark: #7c2d1d;
+  --color-minar-deep: #5c1f14;
+  --color-minar-soft: #f5ebe6;
+  --color-offwhite: #faf7f2;
+  --color-surface: #fffdf9;
+  --color-border: #e6ddd4;
+  --color-text: #1f1715;
+  --color-muted: #5c4d47;
+
+  /* Functional semantic accents */
+  --color-red: #dc2626;
+  --color-green: #16a34a;
+  --color-yellow: #d97706;
+  --color-light-blue: #38bdf8;
 }
 
 body {
-  background-color: var(--color-bg);
+  background-color: var(--color-offwhite);
   color: var(--color-text);
   font-family: var(--font-hind-siliguri), system-ui, -apple-system, sans-serif;
 }

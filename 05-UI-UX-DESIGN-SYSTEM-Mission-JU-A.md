@@ -6,27 +6,28 @@
 
 ## 1. Brand direction
 
-The RemEdu source uses a sky-blue, navy and white palette. Mission_JU-A can retain that visual language while establishing its own identity. Do not use RemEdu's logo or tagline unless the owner explicitly authorizes it.
+Mission_JU-A uses a **JU Shaheed Minar terracotta (`#9E3E28`) and warm off-white (`#FAF7F2`)** primary palette inspired by Jahangirnagar University's Shaheed Minar, paired with a low-opacity Shaheed Minar background image (`public/images/ju-shaheed-minar.jpg`) across the site canvas (kept distraction-free during active exams). Four semantic colors (`Red`, `Green`, `Yellow`, `Light Blue`) are reserved strictly for functional UI states. Do not use RemEdu's logo or tagline unless the owner explicitly authorizes it.
 
-Suggested palette:
+Palette tokens:
 
 | Token | Value | Usage |
 |---|---|---|
-| Primary | `#38B6FF` | Main actions, active tabs, selected answers |
-| Primary dark | `#0F3D6E` | Header, headings, high-emphasis controls |
-| Deep navy | `#0A2540` | Footer, dark panels |
-| Soft blue | `#F0F9FF` | Exam cards, selected panels |
-| Background | `#FFFFFF` | Main canvas |
-| Border | `#E2E8F0` | Card borders and dividers |
-| Main text | `#0F172A` | Body and headings |
-| Muted text | `#475569` | Metadata |
-| Success | `#16A34A` | Correct answer/result |
-| Danger | `#DC2626` | Wrong answer, urgent warning |
-| Live | `#EA5808` | Live badge and countdown warning |
-| Review | `#D97706` | Marked-for-review state |
+| Minar Primary | `#9E3E28` | Main actions, brand badges, primary headers |
+| Minar Dark | `#7C2D1D` | Headings, active navigation, high-emphasis controls |
+| Minar Deep | `#5C1F14` | Footer, deep hero overlay |
+| Minar Soft | `#F5EBE6` | Soft accent chips, icon containers, subtle panels |
+| Off-White Canvas | `#FAF7F2` | Main page background |
+| Surface Off-White | `#FFFDF9` | Elevated exam cards and panels |
+| Border | `#E6DDD4` | Card borders and dividers |
+| Main text | `#1F1715` | Body and headings |
+| Muted text | `#5C4D47` | Metadata |
+| Green (Functional) | `#16A34A` | Correct answer, published/saved sync state |
+| Red (Functional) | `#DC2626` | Wrong answer, urgent/live warning, negative marks |
+| Yellow (Functional) | `#D97706` | Marked-for-review (`পরে দেখব`), pending state |
+| Light Blue (Functional) | `#38BDF8` | Selected option highlight, practice/info indicators |
 
-Suggested gradient:
-`linear-gradient(135deg, #38B6FF 0%, #0284C7 55%, #0F3D6E 100%)`
+Suggested hero gradient overlay:
+`linear-gradient(135deg, rgba(124, 45, 29, 0.85) 0%, rgba(158, 62, 40, 0.75) 55%, rgba(92, 31, 20, 0.90) 100%)`
 
 ## 2. Typography and language
 
