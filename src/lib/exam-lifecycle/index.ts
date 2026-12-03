@@ -1,10 +1,13 @@
 import type { Database } from "@/lib/db/database.types";
 
 export type ExamRow = Database["public"]["Tables"]["exams"]["Row"];
+export type ExamMode = Database["public"]["Enums"]["exam_mode"];
 
 export type ComputedExamLifecycle =
   | "DRAFT"
   | "CANCELLED"
+  | "FREE_OPEN"
+  | "SELF_TEST_OPEN"
   | "UPCOMING"
   | "LIVE"
   | "RESULT_PENDING"
@@ -16,12 +19,15 @@ export type ComputedExamLifecycle =
 export function computeExamLifecycle(
   exam: Pick<
     ExamRow,
-    "status" | "live_start_at" | "live_end_at" | "result_policy" | "result_release_at"
+    "status" | "exam_mode" | "live_start_at" | "live_end_at" | "result_policy" | "result_release_at"
   >,
   now: Date = new Date()
 ): ComputedExamLifecycle {
   if (exam.status === "DRAFT") return "DRAFT";
   if (exam.status === "CANCELLED") return "CANCELLED";
+
+  if (exam.exam_mode === "FREE_GUEST") return "FREE_OPEN";
+  if (exam.exam_mode === "SELF_TEST") return "SELF_TEST_OPEN";
 
   const nowMs = now.getTime();
   const startMs = new Date(exam.live_start_at).getTime();
@@ -34,10 +40,17 @@ export function computeExamLifecycle(
 }
 
 export function isResultReleased(
-  exam: Pick<ExamRow, "status" | "live_end_at" | "result_policy" | "result_release_at">,
+  exam: Pick<
+    ExamRow,
+    "status" | "exam_mode" | "live_end_at" | "result_policy" | "result_release_at"
+  >,
   now: Date = new Date()
 ): boolean {
   if (exam.status !== "PUBLISHED") return false;
+  if (exam.exam_mode === "FREE_GUEST" || exam.exam_mode === "SELF_TEST") {
+    return true;
+  }
+
   const nowMs = now.getTime();
   const endMs = new Date(exam.live_end_at).getTime();
   if (nowMs <= endMs) return false;
@@ -50,10 +63,13 @@ export function isResultReleased(
 }
 
 export function canTakePractice(
-  exam: Pick<ExamRow, "status" | "live_end_at">,
+  exam: Pick<ExamRow, "status" | "exam_mode" | "live_end_at">,
   now: Date = new Date()
 ): boolean {
   if (exam.status !== "PUBLISHED") return false;
+  if (exam.exam_mode === "SELF_TEST" || exam.exam_mode === "FREE_GUEST") {
+    return true;
+  }
   return now.getTime() > new Date(exam.live_end_at).getTime();
 }
 
@@ -63,8 +79,12 @@ export function lifecycleLabelBn(state: ComputedExamLifecycle): string {
       return "খসড়া (Draft)";
     case "CANCELLED":
       return "বাতিল";
+    case "FREE_OPEN":
+      return "ফ্রি এক্সাম (লগইন ছাড়াই)";
+    case "SELF_TEST_OPEN":
+      return "সেল্ফ টেস্ট (যেকোনো সময়)";
     case "UPCOMING":
-      return "আসন্ন";
+      return "আসন্ন লাইভ";
     case "LIVE":
       return "লাইভ চলছে";
     case "RESULT_PENDING":
@@ -72,6 +92,44 @@ export function lifecycleLabelBn(state: ComputedExamLifecycle): string {
     case "RESULT_PUBLISHED":
       return "প্র্যাকটিস / রেজাল্ট প্রকাশিত";
   }
+}
+
+export function examModeLabelBn(mode: ExamMode): string {
+  switch (mode) {
+    case "SCHEDULED_LIVE":
+      return "নির্ধারিত লাইভ এক্সাম";
+    case "SELF_TEST":
+      return "সেল্ফ টেস্ট (যেকোনো সময়)";
+    case "FREE_GUEST":
+      return "ফ্রি এক্সাম (লগইন ছাড়া)";
+  }
+}
+
+export function buildWhatsAppPaymentUrl(
+  rawWhatsappNumber: string,
+  params: {
+    studentCode: string;
+    studentName: string;
+    phone: string;
+    packageTitle: string;
+    priceBdt?: number;
+  }
+): string | null {
+  const digits = rawWhatsappNumber.replace(/[^\d]/g, "");
+  if (!digits) return null;
+  const normalized = digits.startsWith("01") ? `88${digits}` : digits;
+
+  const text = [
+    `আসসালামু আলাইকুম, আমি Mission_JU-A তে পেমেন্ট ও প্যাকেজ অ্যাপ্রুভাল নিতে চাই।`,
+    `Student ID: ${params.studentCode}`,
+    `নাম: ${params.studentName}`,
+    `মোবাইল: ${params.phone}`,
+    `প্যাকেজ: ${params.packageTitle}${
+      typeof params.priceBdt === "number" ? ` (৳${params.priceBdt})` : ""
+    }`,
+  ].join("\n");
+
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
 }
 
 export function formatDhakaDateTime(iso: string | Date | null | undefined): string {
@@ -89,21 +147,14 @@ export function formatDhakaDateTime(iso: string | Date | null | undefined): stri
   }).format(d);
 }
 
-/**
- * Formats an ISO UTC timestamp into `YYYY-MM-DDTHH:mm` in Asia/Dhaka (+06:00) for `<input type="datetime-local">`.
- */
 export function toDhakaInputValue(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  // Asia/Dhaka is UTC+06:00 with no DST
   const dhaka = new Date(d.getTime() + 6 * 60 * 60 * 1000);
   return dhaka.toISOString().slice(0, 16);
 }
 
-/**
- * Parses a `YYYY-MM-DDTHH:mm` Asia/Dhaka string to UTC ISO string.
- */
 export function dhakaInputToIso(value: string): string {
   if (!value) return "";
   if (value.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(value)) {

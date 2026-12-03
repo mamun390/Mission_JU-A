@@ -15,6 +15,7 @@ import {
 
 export interface ShellUser {
   id: string;
+  studentCode?: string;
   name: string;
   phone: string;
   role: "STUDENT" | "INSTRUCTOR" | "ADMIN";
@@ -77,6 +78,9 @@ export function AppShell({
           <nav className="hidden items-center gap-1 md:flex">
             <Link href="/" className={navLinkClass("/")}>
               হোম
+            </Link>
+            <Link href="/packages" className={navLinkClass("/packages")}>
+              প্যাকেজসমূহ
             </Link>
             <Link href="/exams" className={navLinkClass("/exams")}>
               এক্সামসমূহ

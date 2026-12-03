@@ -285,6 +285,63 @@ export type Database = {
           },
         ]
       }
+      exam_packages: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          planned_exam_count: number
+          prep_focus: string
+          price_bdt: number
+          slug: string
+          sort_order: number
+          subjects: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          planned_exam_count?: number
+          prep_focus: string
+          price_bdt?: number
+          slug: string
+          sort_order?: number
+          subjects: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          planned_exam_count?: number
+          prep_focus?: string
+          price_bdt?: number
+          slug?: string
+          sort_order?: number
+          subjects?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_packages_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exams: {
         Row: {
           category: string | null
@@ -292,6 +349,7 @@ export type Database = {
           created_by: string | null
           description: string | null
           duration_minutes: number
+          exam_mode: Database["public"]["Enums"]["exam_mode"]
           id: string
           instructions: string | null
           live_end_at: string
@@ -299,6 +357,7 @@ export type Database = {
           marks_per_question: number
           negative_mark_value: number
           negative_marking_enabled: boolean
+          package_id: string | null
           published_at: string | null
           result_policy: Database["public"]["Enums"]["result_policy"]
           result_release_at: string | null
@@ -317,6 +376,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           duration_minutes: number
+          exam_mode?: Database["public"]["Enums"]["exam_mode"]
           id?: string
           instructions?: string | null
           live_end_at: string
@@ -324,6 +384,7 @@ export type Database = {
           marks_per_question?: number
           negative_mark_value?: number
           negative_marking_enabled?: boolean
+          package_id?: string | null
           published_at?: string | null
           result_policy?: Database["public"]["Enums"]["result_policy"]
           result_release_at?: string | null
@@ -341,6 +402,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           duration_minutes?: number
+          exam_mode?: Database["public"]["Enums"]["exam_mode"]
           id?: string
           instructions?: string | null
           live_end_at?: string
@@ -348,6 +410,7 @@ export type Database = {
           marks_per_question?: number
           negative_mark_value?: number
           negative_marking_enabled?: boolean
+          package_id?: string | null
           published_at?: string | null
           result_policy?: Database["public"]["Enums"]["result_policy"]
           result_release_at?: string | null
@@ -365,6 +428,76 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "exam_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guest_exam_attempts: {
+        Row: {
+          answers_payload: Json | null
+          correct_count: number | null
+          created_at: string
+          exam_id: string
+          expires_at: string
+          final_score: number | null
+          guest_name: string | null
+          id: string
+          skipped_count: number | null
+          snapshot_payload: NonNullable<Json>
+          started_at: string
+          status: Database["public"]["Enums"]["attempt_status"]
+          submitted_at: string | null
+          total_marks: number
+          wrong_count: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          answers_payload?: Json | null
+          correct_count?: number | null
+          created_at?: string
+          exam_id: string
+          expires_at: string
+          final_score?: number | null
+          guest_name?: string | null
+          id?: string
+          skipped_count?: number | null
+          snapshot_payload: NonNullable<Json>
+          started_at?: string
+          status?: Database["public"]["Enums"]["attempt_status"]
+          submitted_at?: string | null
+          total_marks: number
+          wrong_count?: number | null
+        }
+        Update: {
+          answers_payload?: Json | null
+          correct_count?: number | null
+          created_at?: string
+          exam_id?: string
+          expires_at?: string
+          final_score?: number | null
+          guest_name?: string | null
+          id?: string
+          skipped_count?: number | null
+          snapshot_payload?: NonNullable<Json>
+          started_at?: string
+          status?: Database["public"]["Enums"]["attempt_status"]
+          submitted_at?: string | null
+          total_marks?: number
+          wrong_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guest_exam_attempts_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
             referencedColumns: ["id"]
           },
         ]
@@ -408,6 +541,65 @@ export type Database = {
           {
             foreignKeyName: "notices_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      package_enrollments: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          id: string
+          package_id: string
+          payment_note: string | null
+          status: Database["public"]["Enums"]["enrollment_status"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          package_id: string
+          payment_note?: string | null
+          status?: Database["public"]["Enums"]["enrollment_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          id?: string
+          package_id?: string
+          payment_note?: string | null
+          status?: Database["public"]["Enums"]["enrollment_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "package_enrollments_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_enrollments_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "exam_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "package_enrollments_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -474,6 +666,25 @@ export type Database = {
           },
         ]
       }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           active_session_id: string | null
@@ -484,6 +695,7 @@ export type Database = {
           password_hash: string
           phone: string
           role: Database["public"]["Enums"]["user_role"]
+          student_code: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -496,6 +708,7 @@ export type Database = {
           password_hash: string
           phone: string
           role?: Database["public"]["Enums"]["user_role"]
+          student_code?: string | null
           updated_at?: string
         }
         Update: {
@@ -507,6 +720,7 @@ export type Database = {
           password_hash?: string
           phone?: string
           role?: Database["public"]["Enums"]["user_role"]
+          student_code?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -555,6 +769,8 @@ export type Database = {
         | "EXPIRED"
         | "VOIDED"
       attempt_type: "OFFICIAL_LIVE" | "PRACTICE"
+      enrollment_status: "PENDING" | "APPROVED" | "REJECTED"
+      exam_mode: "SCHEDULED_LIVE" | "SELF_TEST" | "FREE_GUEST"
       exam_status: "DRAFT" | "PUBLISHED" | "CANCELLED"
       result_policy: "IMMEDIATE_AFTER_END" | "CUSTOM_TIME"
       user_role: "STUDENT" | "INSTRUCTOR" | "ADMIN"
@@ -693,6 +909,8 @@ export const Constants = {
         "VOIDED",
       ],
       attempt_type: ["OFFICIAL_LIVE", "PRACTICE"],
+      enrollment_status: ["PENDING", "APPROVED", "REJECTED"],
+      exam_mode: ["SCHEDULED_LIVE", "SELF_TEST", "FREE_GUEST"],
       exam_status: ["DRAFT", "PUBLISHED", "CANCELLED"],
       result_policy: ["IMMEDIATE_AFTER_END", "CUSTOM_TIME"],
       user_role: ["STUDENT", "INSTRUCTOR", "ADMIN"],

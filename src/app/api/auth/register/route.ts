@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { name, phone, password, setupAsAdmin } = parsed.data;
+  const { name, phone, password, packageId, setupAsAdmin } = parsed.data;
   const supabase = getSupabaseAdmin();
 
   const { data: existing } = await supabase
@@ -70,6 +70,21 @@ export async function POST(req: Request) {
     role = "ADMIN";
   }
 
+  if (role === "STUDENT" && packageId) {
+    const { data: pkg } = await supabase
+      .from("exam_packages")
+      .select("id, is_active")
+      .eq("id", packageId)
+      .maybeSingle();
+
+    if (!pkg || !pkg.is_active) {
+      return NextResponse.json(
+        { code: "VALIDATION_ERROR", message: "নির্বাচিত প্যাকেজটি সক্রিয় নয়।" },
+        { status: 400 }
+      );
+    }
+  }
+
   const passwordHash = await hashPassword(password);
   const sessionId = generateSessionId();
 
@@ -82,7 +97,7 @@ export async function POST(req: Request) {
       role,
       active_session_id: sessionId,
     })
-    .select("id, name, phone, role")
+    .select("id, student_code, name, phone, role")
     .single();
 
   if (error || !created) {
@@ -92,6 +107,20 @@ export async function POST(req: Request) {
     );
   }
 
+  let enrollment = null;
+  if (role === "STUDENT" && packageId) {
+    const { data: enr } = await supabase
+      .from("package_enrollments")
+      .insert({
+        user_id: created.id,
+        package_id: packageId,
+        status: "PENDING",
+      })
+      .select("id, package_id, status")
+      .single();
+    enrollment = enr ?? null;
+  }
+
   const token = await signSessionToken({
     sub: created.id,
     role: created.role,
@@ -99,5 +128,17 @@ export async function POST(req: Request) {
   });
   await setSessionCookie(token);
 
-  return NextResponse.json({ user: created }, { status: 201 });
+  return NextResponse.json(
+    {
+      user: {
+        id: created.id,
+        studentCode: created.student_code,
+        name: created.name,
+        phone: created.phone,
+        role: created.role,
+      },
+      enrollment,
+    },
+    { status: 201 }
+  );
 }

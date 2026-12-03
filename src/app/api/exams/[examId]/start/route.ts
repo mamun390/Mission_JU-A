@@ -73,6 +73,8 @@ export async function POST(
     const messageMap: Record<string, string> = {
       UNAUTHENTICATED: "অনুগ্রহ করে লগইন করুন।",
       ACCOUNT_BLOCKED: "আপনার অ্যাকাউন্ট ব্লক করা হয়েছে।",
+      PACKAGE_APPROVAL_REQUIRED:
+        "এই এক্সামটি দিতে সংশ্লিষ্ট প্যাকেজে এনরোল ও অ্যাডমিন অনুমোদন প্রয়োজন।",
       EXAM_NOT_FOUND: "এক্সামটি পাওয়া যায়নি বা প্রকাশিত নয়।",
       EXAM_NOT_STARTED: "লাইভ এক্সাম এখনো শুরু হয়নি।",
       EXAM_WINDOW_CLOSED: "লাইভ এক্সামের সময় শেষ হয়ে গেছে।",

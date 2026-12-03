@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Calendar, Clock, FileQuestion, Trophy } from "lucide-react";
+import { Calendar, Clock, FileQuestion, Package, Trophy } from "lucide-react";
 import {
   formatDhakaDateTime,
   lifecycleLabelBn,
   type ComputedExamLifecycle,
+  type ExamMode,
 } from "@/lib/exam-lifecycle";
 
 export interface PublicExamCardItem {
@@ -11,6 +12,9 @@ export interface PublicExamCardItem {
   title: string;
   description: string | null;
   category: string | null;
+  exam_mode?: ExamMode;
+  package_id?: string | null;
+  packageTitle?: string | null;
   live_start_at: string;
   live_end_at: string;
   duration_minutes: number;
@@ -28,6 +32,10 @@ function badgeClasses(state: ComputedExamLifecycle): string {
   switch (state) {
     case "LIVE":
       return "border-red-200 bg-red-50 text-red-700";
+    case "FREE_OPEN":
+      return "border-green-200 bg-green-50 text-green-700";
+    case "SELF_TEST_OPEN":
+      return "border-sky-200 bg-sky-50 text-sky-800";
     case "UPCOMING":
       return "border-amber-200 bg-amber-50 text-amber-800";
     case "RESULT_PENDING":
@@ -43,11 +51,15 @@ function badgeClasses(state: ComputedExamLifecycle): string {
 
 export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
   const ctaLabel =
-    exam.lifecycle === "LIVE"
-      ? "এক্সাম দিন"
-      : exam.practiceAvailable
-        ? "প্র্যাকটিস / বিস্তারিত"
-        : "বিস্তারিত দেখুন";
+    exam.lifecycle === "FREE_OPEN"
+      ? "লগইন ছাড়াই এক্সাম দিন"
+      : exam.lifecycle === "SELF_TEST_OPEN"
+        ? "সেল্ফ টেস্ট দিন"
+        : exam.lifecycle === "LIVE"
+          ? "লাইভ এক্সাম দিন"
+          : exam.practiceAvailable
+            ? "প্র্যাকটিস / বিস্তারিত"
+            : "বিস্তারিত দেখুন";
 
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-5 shadow-sm transition hover:border-[#9E3E28]/50 hover:shadow-md">
@@ -70,7 +82,14 @@ export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
           )}
         </div>
 
-        <h3 className="mt-3 text-lg font-bold text-[#7C2D1D]">
+        {exam.packageTitle && (
+          <div className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#F5EBE6]/80 px-2 py-0.5 text-[11px] font-bold text-[#7C2D1D]">
+            <Package className="h-3 w-3" />
+            প্যাকেজ: {exam.packageTitle}
+          </div>
+        )}
+
+        <h3 className="mt-2.5 text-lg font-bold text-[#7C2D1D]">
           <Link href={`/exams/${exam.id}`} className="hover:underline">
             {exam.title}
           </Link>
@@ -86,7 +105,9 @@ export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
           <div className="flex items-center gap-1.5">
             <Calendar className="h-4 w-4 shrink-0 text-[#9E3E28]" />
             <span className="truncate">
-              {formatDhakaDateTime(exam.live_start_at)}
+              {exam.exam_mode === "FREE_GUEST" || exam.exam_mode === "SELF_TEST"
+                ? "যেকোনো সময় উন্মুক্ত"
+                : formatDhakaDateTime(exam.live_start_at)}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -122,7 +143,7 @@ export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
         >
           {ctaLabel}
         </Link>
-        {exam.resultReleased && (
+        {exam.exam_mode === "SCHEDULED_LIVE" && exam.resultReleased && (
           <Link
             href={`/exams/${exam.id}/leaderboard`}
             className="inline-flex items-center gap-1 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-2.5 text-sm font-semibold text-[#7C2D1D] hover:bg-[#F5EBE6]"

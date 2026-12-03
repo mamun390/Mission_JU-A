@@ -25,6 +25,9 @@ export default async function ProfilePage() {
             <div>
               <h1 className="text-2xl font-bold text-[#7C2D1D]">{user.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#5C4D47]">
+                <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 font-mono font-bold text-[#7C2D1D]">
+                  ID: {user.studentCode}
+                </span>
                 <span className="inline-flex items-center gap-1">
                   <Phone className="h-3.5 w-3.5" />
                   {user.phone}

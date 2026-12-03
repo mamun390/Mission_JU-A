@@ -11,6 +11,7 @@ export type UserRole = Database["public"]["Enums"]["user_role"];
 
 export interface SessionUser {
   id: string;
+  studentCode: string;
   name: string;
   phone: string;
   role: UserRole;
@@ -19,7 +20,7 @@ export interface SessionUser {
 }
 
 const COOKIE_NAME = "mission_ju_a_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getAuthSecretBytes(): Uint8Array {
   const secret = process.env.AUTH_SECRET;
@@ -70,10 +71,6 @@ export async function clearSessionCookie(): Promise<void> {
   store.delete(COOKIE_NAME);
 }
 
-/**
- * Reads and verifies the current session cookie against the database.
- * Returns null when unauthenticated or invalid.
- */
 export async function getSessionUser(): Promise<{
   user: SessionUser | null;
   invalidReason?: "UNAUTHENTICATED" | "ACCOUNT_BLOCKED" | "SESSION_INVALIDATED";
@@ -96,7 +93,7 @@ export async function getSessionUser(): Promise<{
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("users")
-      .select("id, name, phone, role, is_blocked, active_session_id")
+      .select("id, student_code, name, phone, role, is_blocked, active_session_id")
       .eq("id", userId)
       .maybeSingle();
 
@@ -111,6 +108,7 @@ export async function getSessionUser(): Promise<{
     return {
       user: {
         id: data.id,
+        studentCode: data.student_code ?? "JUA-0000",
         name: data.name,
         phone: data.phone,
         role: data.role,

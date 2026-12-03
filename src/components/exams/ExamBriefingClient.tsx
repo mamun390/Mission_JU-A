@@ -3,18 +3,38 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, CheckCircle2, Play, Trophy } from "lucide-react";
-import type { ComputedExamLifecycle } from "@/lib/exam-lifecycle";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  Play,
+  Sparkles,
+  Trophy,
+} from "lucide-react";
+import type { ComputedExamLifecycle, ExamMode } from "@/lib/exam-lifecycle";
+import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
 
 interface BriefingProps {
   examId: string;
+  examMode: ExamMode;
   lifecycle: ComputedExamLifecycle;
   practiceAvailable: boolean;
   resultReleased: boolean;
   questionCount: number;
+  packageInfo: {
+    id: string;
+    title: string;
+    price_bdt: number;
+  } | null;
+  enrollmentStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
+  whatsappNumber: string;
   viewer: {
     id: string;
+    studentCode: string;
     name: string;
+    phone: string;
+    role: string;
     officialAttempt: {
       id: string;
       status: string;
@@ -30,16 +50,43 @@ interface BriefingProps {
 
 export function ExamBriefingClient({
   examId,
+  examMode,
   lifecycle,
   practiceAvailable,
   resultReleased,
   questionCount,
+  packageInfo,
+  enrollmentStatus,
+  whatsappNumber,
   viewer,
 }: BriefingProps) {
   const router = useRouter();
   const [agreed, setAgreed] = useState(false);
-  const [loading, setLoading] = useState<"OFFICIAL_LIVE" | "PRACTICE" | null>(null);
+  const [guestName, setGuestName] = useState("");
+  const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function startFreeGuestExam() {
+    setError(null);
+    setLoading("FREE_GUEST");
+    try {
+      const res = await fetch(`/api/free-exams/${examId}/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guestName }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? "ফ্রি এক্সাম শুরু করা যায়নি।");
+        return;
+      }
+      router.push(`/free-exam/${examId}/attempt/${data.guestAttemptId}`);
+    } catch {
+      setError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+    } finally {
+      setLoading(null);
+    }
+  }
 
   async function startExam(mode: "OFFICIAL_LIVE" | "PRACTICE") {
     setError(null);
@@ -67,6 +114,27 @@ export function ExamBriefingClient({
     }
   }
 
+  async function requestPackageEnroll() {
+    if (!packageInfo) return;
+    setError(null);
+    setLoading("ENROLL");
+    try {
+      const res = await fetch("/api/enrollments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packageId: packageInfo.id }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        setError(d.message ?? "এনরোল করা যায়নি।");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setLoading(null);
+    }
+  }
+
   if (lifecycle === "CANCELLED") {
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800">
@@ -75,11 +143,70 @@ export function ExamBriefingClient({
     );
   }
 
+  // 1. FREE GUEST EXAM (No login required!)
+  if (examMode === "FREE_GUEST") {
+    return (
+      <div className="space-y-4">
+        {error && (
+          <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+          এই পরীক্ষাটি সবার জন্য উন্মুক্ত—<strong>লগইন ছাড়াই</strong> আপনি এখনই পরীক্ষা দিতে পারবেন!
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#7C2D1D]">
+            আপনার নাম (ঐচ্ছিক)
+          </label>
+          <input
+            type="text"
+            value={guestName}
+            onChange={(e) => setGuestName(e.target.value)}
+            placeholder="যেমন: রাকিব হাসান"
+            className="mt-1 max-w-sm rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2 text-sm"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={loading !== null || questionCount === 0}
+            onClick={() => void startFreeGuestExam()}
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#9E3E28] px-6 py-3 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D] disabled:opacity-50"
+          >
+            <Play className="h-4 w-4" />
+            {loading === "FREE_GUEST"
+              ? "প্রস্তুত হচ্ছে..."
+              : "লগইন ছাড়াই ফ্রি এক্সাম শুরু করুন"}
+          </button>
+
+          <Link
+            href="/packages"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#E6DDD4] bg-[#F5EBE6] px-5 py-3 text-sm font-bold text-[#7C2D1D] hover:bg-[#FAF7F2]"
+          >
+            <Sparkles className="h-4 w-4 text-[#9E3E28]" />
+            আরও এক্সাম দিতে প্যাকেজে এনরোল করুন
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Requires Login
   if (!viewer) {
+    const regUrl = packageInfo
+      ? `/register?packageId=${packageInfo.id}&next=/exams/${examId}`
+      : `/register?next=/exams/${examId}`;
     return (
       <div className="rounded-2xl border border-[#E6DDD4] bg-[#F5EBE6]/70 p-5">
         <p className="text-sm font-medium text-[#7C2D1D]">
-          পরীক্ষায় অংশগ্রহণ করতে অনুগ্রহ করে লগইন বা রেজিস্ট্রেশন করুন।
+          {packageInfo
+            ? `এই পরীক্ষাটি "${packageInfo.title}" প্যাকেজের অন্তর্ভুক্ত। অংশ নিতে রেজিস্ট্রেশন বা লগইন করুন।`
+            : "পরীক্ষায় অংশগ্রহণ করতে অনুগ্রহ করে লগইন বা রেজিস্ট্রেশন করুন।"}
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
@@ -90,21 +217,81 @@ export function ExamBriefingClient({
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
-            href={`/register?next=/exams/${examId}`}
+            href={regUrl}
             className="inline-flex items-center rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-5 py-3 text-sm font-semibold text-[#7C2D1D] hover:bg-[#FAF7F2]"
           >
-            নতুন অ্যাকাউন্ট খুলুন
+            {packageInfo ? "প্যাকেজসহ রেজিস্ট্রেশন করুন" : "নতুন অ্যাকাউন্ট খুলুন"}
           </Link>
         </div>
       </div>
     );
   }
 
+  // 3. Package Gate for Students
+  const isStaff = viewer.role === "ADMIN" || viewer.role === "INSTRUCTOR";
+  if (packageInfo && !isStaff && enrollmentStatus !== "APPROVED") {
+    return (
+      <div className="space-y-4">
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {enrollmentStatus === "NONE" ? (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+            <p className="flex items-center gap-2 text-sm font-bold text-amber-950">
+              <Lock className="h-4 w-4" />
+              এই এক্সামটি শুধুমাত্র &ldquo;{packageInfo.title}&rdquo; প্যাকেজের অনুমোদিত শিক্ষার্থীদের জন্য।
+            </p>
+            <p className="mt-1 text-xs text-amber-900">
+              আপনার স্টুডেন্ট ID: <strong>{viewer.studentCode}</strong>। এনরোল করে WhatsApp-এ পেমেন্ট সম্পন্ন করলে অ্যাডমিন আনলক করে দেবেন।
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={loading === "ENROLL"}
+                onClick={() => void requestPackageEnroll()}
+                className="rounded-xl bg-[#9E3E28] px-5 py-2.5 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
+              >
+                {loading === "ENROLL"
+                  ? "এনরোল হচ্ছে..."
+                  : `এই প্যাকেজে এনরোল করুন (৳${packageInfo.price_bdt})`}
+              </button>
+              <Link
+                href="/packages"
+                className="rounded-xl border border-[#E6DDD4] bg-white px-4 py-2.5 text-sm font-semibold text-[#7C2D1D]"
+              >
+                সব প্যাকেজ দেখুন
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <WhatsAppPaymentCard
+            studentCode={viewer.studentCode}
+            studentName={viewer.name}
+            phone={viewer.phone}
+            packageTitle={packageInfo.title}
+            priceBdt={packageInfo.price_bdt}
+            status={enrollmentStatus}
+            whatsappNumber={whatsappNumber}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // 4. Approved / Unlocked Exam Start Controls
   const official = viewer.officialAttempt;
   const officialInProgress = official?.status === "IN_PROGRESS";
   const officialDone =
     official &&
     (official.status === "SUBMITTED" || official.status === "AUTO_SUBMITTED");
+
+  const canStartLive = examMode === "SCHEDULED_LIVE" && lifecycle === "LIVE" && !officialDone;
+  const canStartSelfOrPractice =
+    examMode === "SELF_TEST" ||
+    (examMode === "SCHEDULED_LIVE" && practiceAvailable);
 
   return (
     <div className="space-y-4">
@@ -121,7 +308,7 @@ export function ExamBriefingClient({
         </div>
       )}
 
-      {officialDone && (
+      {officialDone && examMode === "SCHEDULED_LIVE" && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-800">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -149,7 +336,7 @@ export function ExamBriefingClient({
         </div>
       )}
 
-      {(lifecycle === "LIVE" && !officialDone) || practiceAvailable ? (
+      {(canStartLive || canStartSelfOrPractice) && (
         <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-4 py-3 text-sm font-medium text-[#1F1715]">
           <input
             type="checkbox"
@@ -159,10 +346,10 @@ export function ExamBriefingClient({
           />
           <span>আমি নির্দেশনাগুলো পড়েছি এবং নিয়ম মেনে পরীক্ষা দিতে প্রস্তুত।</span>
         </label>
-      ) : null}
+      )}
 
       <div className="flex flex-wrap gap-3">
-        {lifecycle === "LIVE" && !officialDone && (
+        {canStartLive && (
           <button
             type="button"
             disabled={!agreed || loading !== null || questionCount === 0}
@@ -182,13 +369,13 @@ export function ExamBriefingClient({
           </button>
         )}
 
-        {lifecycle === "UPCOMING" && (
+        {examMode === "SCHEDULED_LIVE" && lifecycle === "UPCOMING" && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
             লাইভ এক্সাম নির্ধারিত সময়ে শুরু হবে। সময় হলে এখানে স্টার্ট বাটন চালু হবে।
           </div>
         )}
 
-        {practiceAvailable && (
+        {canStartSelfOrPractice && (
           <button
             type="button"
             disabled={!agreed || loading !== null || questionCount === 0}
@@ -205,12 +392,14 @@ export function ExamBriefingClient({
             {loading === "PRACTICE"
               ? "প্রস্তুত হচ্ছে..."
               : viewer.activePracticeAttempt
-                ? "চলমান প্র্যাকটিস চালিয়ে যান"
-                : "প্র্যাকটিস মোডে এক্সাম দিন"}
+                ? "চলমান পরীক্ষা চালিয়ে যান"
+                : examMode === "SELF_TEST"
+                  ? "সেল্ফ টেস্ট শুরু করুন (যেকোনো সময়)"
+                  : "প্র্যাকটিস মোডে এক্সাম দিন"}
           </button>
         )}
 
-        {resultReleased && (
+        {examMode === "SCHEDULED_LIVE" && resultReleased && (
           <Link
             href={`/exams/${examId}/leaderboard`}
             className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-5 py-3 text-sm font-semibold text-[#7C2D1D] hover:bg-[#F5EBE6]"

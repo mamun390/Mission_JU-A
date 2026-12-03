@@ -3,12 +3,27 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowRight, Package, ShieldCheck, UserPlus } from "lucide-react";
+import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
+
+interface PackageItem {
+  id: string;
+  title: string;
+  prep_focus: string;
+  subjects: string;
+  planned_exam_count: number;
+  price_bdt: number;
+}
 
 function RegisterFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next") || "/dashboard";
+  const preselectedPackageId = searchParams.get("packageId") || "";
+
+  const [packages, setPackages] = useState<PackageItem[]>([]);
+  const [whatsappNumber, setWhatsappNumber] = useState("");
+  const [selectedPackageId, setSelectedPackageId] = useState(preselectedPackageId);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -18,16 +33,36 @@ function RegisterFormInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [registeredInfo, setRegisteredInfo] = useState<{
+    studentCode: string;
+    name: string;
+    phone: string;
+    packageItem: PackageItem;
+  } | null>(null);
+
   useEffect(() => {
-    fetch("/api/me")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.needsInitialAdmin) {
+    Promise.all([
+      fetch("/api/me").then((r) => r.json()),
+      fetch("/api/packages").then((r) => r.json()),
+    ])
+      .then(([meData, pkgData]) => {
+        if (meData.needsInitialAdmin) {
           setNeedsInitialAdmin(true);
+        }
+        if (Array.isArray(pkgData.packages)) {
+          setPackages(pkgData.packages);
+          if (!preselectedPackageId && pkgData.packages.length > 0 && !meData.needsInitialAdmin) {
+            setSelectedPackageId(pkgData.packages[0].id);
+          }
+        }
+        if (typeof pkgData.whatsappNumber === "string") {
+          setWhatsappNumber(pkgData.whatsappNumber);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [preselectedPackageId]);
+
+  const selectedPackage = packages.find((p) => p.id === selectedPackageId) ?? null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,6 +76,7 @@ function RegisterFormInner() {
           name,
           phone,
           password,
+          packageId: !setupAsAdmin && selectedPackageId ? selectedPackageId : null,
           setupAsAdmin: needsInitialAdmin ? setupAsAdmin : false,
         }),
       });
@@ -49,13 +85,77 @@ function RegisterFormInner() {
         setError(data.message ?? "রেজিস্ট্রেশন ব্যর্থ হয়েছে।");
         return;
       }
-      router.push(data.user?.role === "ADMIN" ? "/admin" : nextUrl);
+
+      if (data.user?.role === "ADMIN") {
+        router.push("/admin");
+        router.refresh();
+        return;
+      }
+
+      if (selectedPackage && data.user?.studentCode) {
+        setRegisteredInfo({
+          studentCode: data.user.studentCode,
+          name: data.user.name,
+          phone: data.user.phone,
+          packageItem: selectedPackage,
+        });
+        router.refresh();
+        return;
+      }
+
+      router.push(nextUrl);
       router.refresh();
     } catch {
       setError("নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (registeredInfo) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4 py-12">
+        <div className="w-full max-w-lg space-y-5 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
+          <div>
+            <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+              রেজিস্ট্রেশন সফল হয়েছে!
+            </span>
+            <h1 className="mt-2 text-2xl font-bold text-[#7C2D1D]">
+              স্বাগতম, {registeredInfo.name}
+            </h1>
+            <p className="mt-1 text-sm text-[#5C4D47]">
+              নিচে আপনার স্টুডেন্ট ID নম্বর দেওয়া হয়েছে। পেমেন্ট সম্পন্ন করতে WhatsApp আইকনে ক্লিক করে কথা বলুন।
+            </p>
+          </div>
+
+          <WhatsAppPaymentCard
+            studentCode={registeredInfo.studentCode}
+            studentName={registeredInfo.name}
+            phone={registeredInfo.phone}
+            packageTitle={registeredInfo.packageItem.title}
+            priceBdt={registeredInfo.packageItem.price_bdt}
+            status="PENDING"
+            whatsappNumber={whatsappNumber}
+          />
+
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/dashboard"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#9E3E28] px-5 py-3 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
+            >
+              ড্যাশবোর্ডে যান
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/exams?filter=free"
+              className="inline-flex items-center justify-center rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-4 py-3 text-sm font-semibold text-[#7C2D1D]"
+            >
+              ফ্রি এক্সাম দিন
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -72,7 +172,7 @@ function RegisterFormInner() {
           নতুন অ্যাকাউন্ট খুলুন
         </h1>
         <p className="mt-1 text-sm text-[#5C4D47]">
-          পরীক্ষায় অংশ নিতে আপনার নাম ও বাংলাদেশি মোবাইল নম্বর দিন।
+          প্যাকেজ নির্বাচন করে রেজিস্ট্রেশন করলে আপনার একটি ইউনিক ID নম্বর তৈরি হবে।
         </p>
 
         {error && (
@@ -125,6 +225,33 @@ function RegisterFormInner() {
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
             />
           </div>
+
+          {!setupAsAdmin && packages.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-[#E6DDD4] bg-[#F5EBE6]/50 p-3.5">
+              <label className="flex items-center gap-1.5 text-sm font-semibold text-[#7C2D1D]">
+                <Package className="h-4 w-4 text-[#9E3E28]" />
+                এক্সাম প্যাকেজ নির্বাচন করুন
+              </label>
+              <select
+                value={selectedPackageId}
+                onChange={(e) => setSelectedPackageId(e.target.value)}
+                className="min-h-[42px] w-full rounded-xl border border-[#E6DDD4] bg-[#FFFDF9] px-3 py-2 text-sm"
+              >
+                <option value="">এখন প্যাকেজ নির্বাচন করব না (শুধু অ্যাকাউন্ট)</option>
+                {packages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title} — ৳{p.price_bdt} ({p.planned_exam_count}টি এক্সাম)
+                  </option>
+                ))}
+              </select>
+              {selectedPackage && (
+                <p className="text-xs text-[#5C4D47]">
+                  <strong>বিষয়:</strong> {selectedPackage.subjects} •{" "}
+                  <strong>প্রস্তুতি:</strong> {selectedPackage.prep_focus}
+                </p>
+              )}
+            </div>
+          )}
 
           {needsInitialAdmin && (
             <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">

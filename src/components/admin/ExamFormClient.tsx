@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
-import { dhakaInputToIso, toDhakaInputValue } from "@/lib/exam-lifecycle";
+import { dhakaInputToIso, toDhakaInputValue, type ExamMode } from "@/lib/exam-lifecycle";
 
 interface ExamFormInitial {
   id?: string;
@@ -12,6 +12,8 @@ interface ExamFormInitial {
   instructions?: string | null;
   syllabus?: string | null;
   category?: string | null;
+  exam_mode?: ExamMode;
+  package_id?: string | null;
   live_start_at?: string;
   live_end_at?: string;
   duration_minutes?: number;
@@ -22,6 +24,12 @@ interface ExamFormInitial {
   shuffle_options?: boolean;
   result_policy?: "IMMEDIATE_AFTER_END" | "CUSTOM_TIME";
   result_release_at?: string | null;
+}
+
+interface PackageOption {
+  id: string;
+  title: string;
+  prep_focus: string;
 }
 
 export function ExamFormClient({
@@ -41,7 +49,12 @@ export function ExamFormClient({
     initial?.live_end_at ?? new Date(Date.now() + 7200_000).toISOString()
   );
 
+  const [packages, setPackages] = useState<PackageOption[]>([]);
   const [title, setTitle] = useState(initial?.title ?? "");
+  const [examMode, setExamMode] = useState<ExamMode>(
+    initial?.exam_mode ?? "SCHEDULED_LIVE"
+  );
+  const [packageId, setPackageId] = useState(initial?.package_id ?? "");
   const [category, setCategory] = useState(initial?.category ?? "Full Model Test");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [syllabus, setSyllabus] = useState(initial?.syllabus ?? "");
@@ -79,28 +92,51 @@ export function ExamFormClient({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    fetch("/api/admin/packages")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.packages)) setPackages(d.packages);
+      })
+      .catch(() => {});
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSaving(true);
 
+    const effectiveStart =
+      examMode === "SCHEDULED_LIVE"
+        ? dhakaInputToIso(liveStart)
+        : new Date().toISOString();
+    const effectiveEnd =
+      examMode === "SCHEDULED_LIVE"
+        ? dhakaInputToIso(liveEnd)
+        : new Date(Date.now() + 365 * 24 * 3600_000).toISOString();
+
     const payload = {
       title,
+      examMode,
+      packageId: examMode === "FREE_GUEST" ? null : packageId || null,
       category: category || null,
       description: description || null,
       syllabus: syllabus || null,
       instructions: instructions || null,
-      liveStartAt: dhakaInputToIso(liveStart),
-      liveEndAt: dhakaInputToIso(liveEnd),
+      liveStartAt: effectiveStart,
+      liveEndAt: effectiveEnd,
       durationMinutes: Number(durationMinutes),
       marksPerQuestion: Number(marksPerQuestion),
       negativeMarkingEnabled: negativeEnabled,
       negativeMarkValue: Number(negativeValue),
       shuffleQuestions,
       shuffleOptions,
-      resultPolicy,
+      resultPolicy:
+        examMode === "SCHEDULED_LIVE" ? resultPolicy : "IMMEDIATE_AFTER_END",
       resultReleaseAt:
-        resultPolicy === "CUSTOM_TIME" && resultRelease
+        examMode === "SCHEDULED_LIVE" &&
+        resultPolicy === "CUSTOM_TIME" &&
+        resultRelease
           ? dhakaInputToIso(resultRelease)
           : null,
     };
@@ -156,9 +192,54 @@ export function ExamFormClient({
             disabled={locked}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="যেমন: JU A Unit Model Test - 01"
+            placeholder="যেমন: JU A Physics Chapter 01 / Full Model Test - 01"
             className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-[#7C2D1D]">
+            এক্সামের ধরন *
+          </label>
+          <select
+            disabled={locked}
+            value={examMode}
+            onChange={(e) => setExamMode(e.target.value as ExamMode)}
+            className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+          >
+            <option value="SCHEDULED_LIVE">
+              নির্ধারিত লাইভ এক্সাম (Schedule + Merit List)
+            </option>
+            <option value="SELF_TEST">
+              সেল্ফ টেস্ট (প্যাকেজ অনুমোদিত যেকোনো সময়)
+            </option>
+            <option value="FREE_GUEST">
+              ফ্রি এক্সাম (লগইন ছাড়াই সবার জন্য)
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-[#7C2D1D]">
+            কোন প্যাকেজের অন্তর্ভুক্ত
+          </label>
+          <select
+            disabled={locked || examMode === "FREE_GUEST"}
+            value={examMode === "FREE_GUEST" ? "" : packageId}
+            onChange={(e) => setPackageId(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none disabled:opacity-50"
+          >
+            <option value="">
+              {examMode === "FREE_GUEST"
+                ? "ফ্রি এক্সাম (কোনো প্যাকেজ লাগবে না)"
+                : "প্যাকেজ নির্বাচন করুন (ঐচ্ছিক)"}
+            </option>
+            {packages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title} — {p.prep_focus}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div>
@@ -170,7 +251,7 @@ export function ExamFormClient({
             disabled={locked}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="Full Model Test / Physics / Chemistry / Math / Biology"
+            placeholder="Physics / Chemistry / H.Math / Biology / Full Model Test"
             className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
           />
         </div>
@@ -191,33 +272,37 @@ export function ExamFormClient({
           />
         </div>
 
-        <div>
-          <label className="block text-sm font-semibold text-[#7C2D1D]">
-            লাইভ শুরু (বাংলাদেশ সময়) *
-          </label>
-          <input
-            type="datetime-local"
-            required
-            disabled={locked}
-            value={liveStart}
-            onChange={(e) => setLiveStart(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
-          />
-        </div>
+        {examMode === "SCHEDULED_LIVE" && (
+          <>
+            <div>
+              <label className="block text-sm font-semibold text-[#7C2D1D]">
+                লাইভ শুরু (বাংলাদেশ সময়) *
+              </label>
+              <input
+                type="datetime-local"
+                required
+                disabled={locked}
+                value={liveStart}
+                onChange={(e) => setLiveStart(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+              />
+            </div>
 
-        <div>
-          <label className="block text-sm font-semibold text-[#7C2D1D]">
-            লাইভ শেষ (বাংলাদেশ সময়) *
-          </label>
-          <input
-            type="datetime-local"
-            required
-            disabled={locked}
-            value={liveEnd}
-            onChange={(e) => setLiveEnd(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
-          />
-        </div>
+            <div>
+              <label className="block text-sm font-semibold text-[#7C2D1D]">
+                লাইভ শেষ (বাংলাদেশ সময়) *
+              </label>
+              <input
+                type="datetime-local"
+                required
+                disabled={locked}
+                value={liveEnd}
+                onChange={(e) => setLiveEnd(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+              />
+            </div>
+          </>
+        )}
 
         <div>
           <label className="block text-sm font-semibold text-[#7C2D1D]">
@@ -262,39 +347,43 @@ export function ExamFormClient({
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-semibold text-[#7C2D1D]">
-            ফলাফল প্রকাশের নীতি
-          </label>
-          <select
-            disabled={locked}
-            value={resultPolicy}
-            onChange={(e) =>
-              setResultPolicy(
-                e.target.value as "IMMEDIATE_AFTER_END" | "CUSTOM_TIME"
-              )
-            }
-            className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
-          >
-            <option value="IMMEDIATE_AFTER_END">লাইভ শেষ হওয়ার সাথে সাথে</option>
-            <option value="CUSTOM_TIME">নির্ধারিত সময়ে</option>
-          </select>
-        </div>
+        {examMode === "SCHEDULED_LIVE" && (
+          <>
+            <div>
+              <label className="block text-sm font-semibold text-[#7C2D1D]">
+                ফলাফল প্রকাশের নীতি
+              </label>
+              <select
+                disabled={locked}
+                value={resultPolicy}
+                onChange={(e) =>
+                  setResultPolicy(
+                    e.target.value as "IMMEDIATE_AFTER_END" | "CUSTOM_TIME"
+                  )
+                }
+                className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+              >
+                <option value="IMMEDIATE_AFTER_END">লাইভ শেষ হওয়ার সাথে সাথে</option>
+                <option value="CUSTOM_TIME">নির্ধারিত সময়ে</option>
+              </select>
+            </div>
 
-        {resultPolicy === "CUSTOM_TIME" && (
-          <div>
-            <label className="block text-sm font-semibold text-[#7C2D1D]">
-              রেজাল্ট প্রকাশের সময় (বাংলাদেশ সময়) *
-            </label>
-            <input
-              type="datetime-local"
-              required
-              disabled={locked}
-              value={resultRelease}
-              onChange={(e) => setResultRelease(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
-            />
-          </div>
+            {resultPolicy === "CUSTOM_TIME" && (
+              <div>
+                <label className="block text-sm font-semibold text-[#7C2D1D]">
+                  রেজাল্ট প্রকাশের সময় (বাংলাদেশ সময়) *
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  disabled={locked}
+                  value={resultRelease}
+                  onChange={(e) => setResultRelease(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
+                />
+              </div>
+            )}
+          </>
         )}
 
         <div className="flex flex-wrap gap-6 sm:col-span-2">

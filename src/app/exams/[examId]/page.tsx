@@ -5,6 +5,7 @@ import {
   Calendar,
   Clock,
   FileQuestion,
+  Package,
   ShieldAlert,
 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
@@ -12,6 +13,7 @@ import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import {
   canTakePractice,
   computeExamLifecycle,
+  examModeLabelBn,
   formatDhakaDateTime,
   isResultReleased,
   lifecycleLabelBn,
@@ -32,7 +34,7 @@ export default async function ExamBriefingPage({
 
   const { data: exam } = await supabase
     .from("exams")
-    .select("*")
+    .select("*, exam_packages(id, title, price_bdt)")
     .eq("id", examId)
     .maybeSingle();
 
@@ -40,10 +42,17 @@ export default async function ExamBriefingPage({
     notFound();
   }
 
-  const { count: questionCount } = await supabase
-    .from("questions")
-    .select("id", { count: "exact", head: true })
-    .eq("exam_id", exam.id);
+  const [{ count: questionCount }, { data: waSetting }] = await Promise.all([
+    supabase
+      .from("questions")
+      .select("id", { count: "exact", head: true })
+      .eq("exam_id", exam.id),
+    supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "whatsapp_number")
+      .maybeSingle(),
+  ]);
 
   let officialAttempt: {
     id: string;
@@ -52,14 +61,29 @@ export default async function ExamBriefingPage({
     final_score: number | null;
   } | null = null;
   let activePracticeAttempt: { id: string; expires_at: string } | null = null;
+  let enrollmentStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED" = "NONE";
 
   if (user) {
-    const { data: attempts } = await supabase
-      .from("exam_attempts")
-      .select("id, attempt_type, status, expires_at, final_score")
-      .eq("exam_id", exam.id)
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
+    const [{ data: attempts }, enrollmentRes] = await Promise.all([
+      supabase
+        .from("exam_attempts")
+        .select("id, attempt_type, status, expires_at, final_score")
+        .eq("exam_id", exam.id)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+      exam.package_id
+        ? supabase
+            .from("package_enrollments")
+            .select("status")
+            .eq("user_id", user.id)
+            .eq("package_id", exam.package_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+    if (enrollmentRes.data?.status) {
+      enrollmentStatus = enrollmentRes.data.status;
+    }
 
     for (const a of attempts ?? []) {
       if (a.attempt_type === "OFFICIAL_LIVE" && !officialAttempt) {
@@ -103,9 +127,18 @@ export default async function ExamBriefingPage({
             <span className="rounded-full bg-[#F5EBE6] px-3 py-1 text-xs font-bold text-[#7C2D1D]">
               {lifecycleLabelBn(lifecycle)}
             </span>
+            <span className="rounded-full border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#5C4D47]">
+              {examModeLabelBn(exam.exam_mode)}
+            </span>
             {exam.category && (
               <span className="rounded-full border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-1 text-xs font-medium text-[#5C4D47]">
                 {exam.category}
+              </span>
+            )}
+            {exam.exam_packages && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+                <Package className="h-3.5 w-3.5" />
+                প্যাকেজ: {exam.exam_packages.title}
               </span>
             )}
           </div>
@@ -123,14 +156,22 @@ export default async function ExamBriefingPage({
             <div className="rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-medium text-[#5C4D47]">
                 <Calendar className="h-4 w-4 text-[#9E3E28]" />
-                লাইভ সময়সূচি
+                সময়সূচি
               </div>
-              <p className="mt-1 text-xs font-bold text-[#1F1715]">
-                শুরু: {formatDhakaDateTime(exam.live_start_at)}
-              </p>
-              <p className="text-xs font-bold text-[#1F1715]">
-                শেষ: {formatDhakaDateTime(exam.live_end_at)}
-              </p>
+              {exam.exam_mode === "SCHEDULED_LIVE" ? (
+                <>
+                  <p className="mt-1 text-xs font-bold text-[#1F1715]">
+                    শুরু: {formatDhakaDateTime(exam.live_start_at)}
+                  </p>
+                  <p className="text-xs font-bold text-[#1F1715]">
+                    শেষ: {formatDhakaDateTime(exam.live_end_at)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm font-bold text-green-700">
+                  যেকোনো সময় দেওয়া যাবে
+                </p>
+              )}
             </div>
 
             <div className="rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] p-3.5">
@@ -183,25 +224,30 @@ export default async function ExamBriefingPage({
               </p>
             )}
             <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-[#5C4D47]">
-              <li>প্রতিটি শিক্ষার্থী একটি এক্সামে শুধুমাত্র ১ বার অফিশিয়াল লাইভ পরীক্ষা দিতে পারবেন।</li>
-              <li>উত্তরগুলো অটো-সেভ হয়; অপ্রয়োজনীয়ভাবে ব্রাউজার বন্ধ করবেন না।</li>
               <li>সাবমিট করার পর আর উত্তর পরিবর্তন করা যাবে না।</li>
-              <li>লাইভ সময় শেষ হওয়ার পর প্র্যাকটিস মোড চালু হবে (মেরিট লিস্টে গণনা হবে না)।</li>
+              <li>সঠিক উত্তর ও ব্যাখ্যা ফলাফলের সাথে দেখতে পারবেন।</li>
             </ul>
           </div>
 
           <div className="mt-6">
             <ExamBriefingClient
               examId={exam.id}
+              examMode={exam.exam_mode}
               lifecycle={lifecycle}
               practiceAvailable={practiceAvailable}
               resultReleased={resultReleased}
               questionCount={qCount}
+              packageInfo={exam.exam_packages}
+              enrollmentStatus={enrollmentStatus}
+              whatsappNumber={waSetting?.value ?? ""}
               viewer={
                 user
                   ? {
                       id: user.id,
+                      studentCode: user.studentCode,
                       name: user.name,
+                      phone: user.phone,
+                      role: user.role,
                       officialAttempt,
                       activePracticeAttempt,
                     }

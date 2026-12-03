@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import {
@@ -24,7 +25,7 @@ export default async function ExamsPage({
   const { data: exams } = await supabase
     .from("exams")
     .select(
-      "id, title, description, category, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status"
+      "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title)"
     )
     .in("status", ["PUBLISHED", "CANCELLED"])
     .order("live_start_at", { ascending: false });
@@ -45,6 +46,7 @@ export default async function ExamsPage({
     const qCount = qCountMap.get(exam.id) ?? 0;
     return {
       ...exam,
+      packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
       totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
       lifecycle: computeExamLifecycle(exam, now),
@@ -54,6 +56,8 @@ export default async function ExamsPage({
   });
 
   const filtered = allItems.filter((item) => {
+    if (filter === "free") return item.exam_mode === "FREE_GUEST";
+    if (filter === "self") return item.exam_mode === "SELF_TEST";
     if (filter === "live") return item.lifecycle === "LIVE";
     if (filter === "upcoming") return item.lifecycle === "UPCOMING";
     if (filter === "practice")
@@ -67,8 +71,10 @@ export default async function ExamsPage({
 
   const tabs = [
     { key: "all", label: "সব এক্সাম", href: "/exams" },
+    { key: "free", label: "ফ্রি এক্সাম", href: "/exams?filter=free" },
     { key: "live", label: "লাইভ", href: "/exams?filter=live" },
     { key: "upcoming", label: "আসন্ন", href: "/exams?filter=upcoming" },
+    { key: "self", label: "সেল্ফ টেস্ট", href: "/exams?filter=self" },
     { key: "practice", label: "প্র্যাকটিস / শেষ", href: "/exams?filter=practice" },
   ];
 
@@ -81,7 +87,7 @@ export default async function ExamsPage({
               এক্সামসমূহ
             </h1>
             <p className="mt-1 text-sm text-[#5C4D47]">
-              JU A Unit মডেল টেস্ট ও বিষয়ভিত্তিক পরীক্ষাসমূহ
+              ফ্রি ডেমো টেস্ট, সিডিউলড লাইভ এক্সাম এবং সেল্ফ টেস্ট
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -102,6 +108,19 @@ export default async function ExamsPage({
               );
             })}
           </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DDD4] bg-[#F5EBE6]/80 px-5 py-3.5">
+          <p className="flex items-center gap-2 text-xs font-semibold text-[#7C2D1D] sm:text-sm">
+            <Sparkles className="h-4 w-4 shrink-0 text-[#9E3E28]" />
+            সব প্যাকেজ এক্সামে অংশ নিতে আপনার পছন্দের প্যাকেজে এনরোল করুন।
+          </p>
+          <Link
+            href="/packages"
+            className="rounded-xl bg-[#9E3E28] px-4 py-2 text-xs font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
+          >
+            প্যাকেজসমূহ দেখুন
+          </Link>
         </div>
 
         {filtered.length > 0 ? (

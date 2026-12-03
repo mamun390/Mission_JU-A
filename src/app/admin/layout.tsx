@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  CheckSquare,
   ClipboardList,
   History,
   LayoutDashboard,
+  Package,
   PlusCircle,
   UserCog,
   Users,
@@ -46,6 +48,20 @@ export default async function AdminLayout({
           </Link>
           {user.role === "ADMIN" && (
             <>
+              <Link
+                href="/admin/packages"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFFDF9] px-3 py-1.5 shadow-sm hover:bg-[#FAF7F2]"
+              >
+                <Package className="h-3.5 w-3.5" />
+                প্যাকেজসমূহ
+              </Link>
+              <Link
+                href="/admin/enrollments"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFFDF9] px-3 py-1.5 shadow-sm hover:bg-[#FAF7F2]"
+              >
+                <CheckSquare className="h-3.5 w-3.5" />
+                এনরোলমেন্ট অনুমোদন
+              </Link>
               <Link
                 href="/admin/students"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFFDF9] px-3 py-1.5 shadow-sm hover:bg-[#FAF7F2]"

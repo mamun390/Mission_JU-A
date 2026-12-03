@@ -17,7 +17,7 @@ export async function GET(
   const supabase = getSupabaseAdmin();
   const { data: exam, error } = await supabase
     .from("exams")
-    .select("id, title, status, live_end_at, result_policy, result_release_at, marks_per_question")
+    .select("id, title, status, exam_mode, live_end_at, result_policy, result_release_at, marks_per_question")
     .eq("id", examId)
     .maybeSingle();
 

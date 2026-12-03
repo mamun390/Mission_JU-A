@@ -16,7 +16,7 @@ export async function GET() {
     supabase
       .from("exams")
       .select(
-        "id, title, slug, description, category, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, published_at"
+        "id, title, slug, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, published_at, exam_packages(id, title)"
       )
       .in("status", ["PUBLISHED", "CANCELLED"])
       .order("live_start_at", { ascending: false }),
@@ -54,6 +54,7 @@ export async function GET() {
     const lifecycle = computeExamLifecycle(exam, now);
     return {
       ...exam,
+      packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
       totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
       lifecycle,

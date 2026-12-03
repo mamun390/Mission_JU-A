@@ -18,7 +18,7 @@ export default async function MyResultsPage() {
   const { data: attempts } = await supabase
     .from("exam_attempts")
     .select(
-      "id, exam_id, attempt_type, status, started_at, submitted_at, final_score, total_marks, correct_count, wrong_count, skipped_count, exams(title, status, live_end_at, result_policy, result_release_at)"
+      "id, exam_id, attempt_type, status, started_at, submitted_at, final_score, total_marks, correct_count, wrong_count, skipped_count, exams(title, exam_mode, status, live_end_at, result_policy, result_release_at)"
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });

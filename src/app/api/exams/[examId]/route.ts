@@ -20,7 +20,7 @@ export async function GET(
   const { data: exam, error } = await supabase
     .from("exams")
     .select(
-      "id, title, slug, description, instructions, syllabus, category, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, shuffle_questions, shuffle_options, result_policy, result_release_at, status, published_at"
+      "id, title, slug, description, instructions, syllabus, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, shuffle_questions, shuffle_options, result_policy, result_release_at, status, published_at"
     )
     .eq("id", examId)
     .maybeSingle();

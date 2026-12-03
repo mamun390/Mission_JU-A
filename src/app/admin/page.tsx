@@ -15,15 +15,19 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  examModeLabelBn,
   formatDhakaDateTime,
   lifecycleLabelBn,
   type ComputedExamLifecycle,
+  type ExamMode,
 } from "@/lib/exam-lifecycle";
 
 interface AdminExamItem {
   id: string;
   title: string;
   category: string | null;
+  exam_mode: ExamMode;
+  exam_packages?: { id: string; title: string } | null;
   status: "DRAFT" | "PUBLISHED" | "CANCELLED";
   lifecycle: ComputedExamLifecycle;
   live_start_at: string;
@@ -236,6 +240,14 @@ export default function AdminDashboardPage() {
                     <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-bold text-[#7C2D1D]">
                       {lifecycleLabelBn(exam.lifecycle)}
                     </span>
+                    <span className="rounded-full border border-[#E6DDD4] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5C4D47]">
+                      {examModeLabelBn(exam.exam_mode ?? "SCHEDULED_LIVE")}
+                    </span>
+                    {exam.exam_packages?.title && (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                        {exam.exam_packages.title}
+                      </span>
+                    )}
                     {exam.category && (
                       <span className="text-xs font-medium text-[#5C4D47]">
                         {exam.category}

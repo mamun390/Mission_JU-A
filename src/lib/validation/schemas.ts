@@ -28,12 +28,23 @@ export const registerSchema = z.object({
     .string()
     .min(6, "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে")
     .max(100, "পাসওয়ার্ড অত্যন্ত দীর্ঘ"),
+  packageId: z.string().uuid().optional().nullable(),
   setupAsAdmin: z.boolean().optional(),
 });
 
 export const loginSchema = z.object({
   phone: phoneSchema,
   password: z.string().min(1, "পাসওয়ার্ড দিন"),
+});
+
+export const packageSchema = z.object({
+  title: z.string().trim().min(2, "প্যাকেজের নাম দিন").max(200),
+  prepFocus: z.string().trim().min(2, "কিসের প্রস্তুতি তা লিখুন").max(200),
+  subjects: z.string().trim().min(2, "বিষয়সমূহের নাম লিখুন").max(1000),
+  plannedExamCount: z.number().int().min(1, "কমপক্ষে ১টি এক্সাম হতে হবে").max(500),
+  priceBdt: z.number().min(0).max(100000),
+  description: z.string().trim().max(3000).optional().nullable(),
+  isActive: z.boolean().optional().default(true),
 });
 
 export const examCreateSchema = z
@@ -43,6 +54,11 @@ export const examCreateSchema = z
     instructions: z.string().trim().max(10000).optional().nullable(),
     syllabus: z.string().trim().max(10000).optional().nullable(),
     category: z.string().trim().max(80).optional().nullable(),
+    examMode: z
+      .enum(["SCHEDULED_LIVE", "SELF_TEST", "FREE_GUEST"])
+      .optional()
+      .default("SCHEDULED_LIVE"),
+    packageId: z.string().uuid().optional().nullable(),
     liveStartAt: z.string().datetime({ offset: true }),
     liveEndAt: z.string().datetime({ offset: true }),
     durationMinutes: z.number().int().min(1, "সময়সীমা কমপক্ষে ১ মিনিট হতে হবে").max(600),

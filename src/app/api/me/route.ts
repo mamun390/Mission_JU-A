@@ -16,6 +16,7 @@ export async function GET() {
     user: user
       ? {
           id: user.id,
+          studentCode: user.studentCode,
           name: user.name,
           phone: user.phone,
           role: user.role,

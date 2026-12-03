@@ -99,6 +99,8 @@ export async function PATCH(
       instructions: d.instructions ?? null,
       syllabus: d.syllabus ?? null,
       category: d.category ?? null,
+      exam_mode: d.examMode,
+      package_id: d.examMode === "FREE_GUEST" ? null : (d.packageId ?? null),
       live_start_at: d.liveStartAt,
       live_end_at: d.liveEndAt,
       duration_minutes: d.durationMinutes,
