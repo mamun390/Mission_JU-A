@@ -2,6 +2,7 @@ import { BookOpen, Layers, Package } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import { AppShell } from "@/components/layout/AppShell";
+import { FreeDemoBannerCard } from "@/components/exams/FreeDemoBannerCard";
 import { PackageEnrollButton } from "@/components/packages/PackageEnrollButton";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default async function PackagesPage() {
     Promise.resolve(getSupabaseAdmin()),
   ]);
 
-  const [{ data: packages }, { data: exams }, { data: enrollments }] =
+  const [{ data: packages }, { data: exams }, { data: enrollments }, { count: freeExamCount }] =
     await Promise.all([
       supabase
         .from("exam_packages")
@@ -31,6 +32,11 @@ export default async function PackagesPage() {
             .select("package_id, status")
             .eq("user_id", user.id)
         : Promise.resolve({ data: [] }),
+      supabase
+        .from("exams")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "PUBLISHED")
+        .eq("exam_mode", "FREE_GUEST"),
     ]);
 
   const examCountMap = new Map<string, number>();
@@ -62,6 +68,10 @@ export default async function PackagesPage() {
           <p className="mt-1 text-sm text-[#5C4D47]">
             আপনার প্রস্তুতি অনুযায়ী প্যাকেজ বেছে নিয়ে রেজিস্ট্রেশন করুন। রেজিস্ট্রেশনের পর প্রাপ্ত ID নম্বর দিয়ে WhatsApp-এ পেমেন্ট সম্পন্ন করলে অ্যাডমিন সব পরীক্ষা আনলক করে দেবেন।
           </p>
+        </div>
+
+        <div className="mt-6">
+          <FreeDemoBannerCard freeCount={freeExamCount ?? 0} />
         </div>
 
         {packages && packages.length > 0 ? (

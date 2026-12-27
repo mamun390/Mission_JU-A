@@ -179,12 +179,21 @@ export function FreeExamRunnerClient({
                 বিষয়ভিত্তিক এবং ফুল মডেল টেস্ট, অফিশিয়াল মেরিট লিস্ট ও সেল্ফ টেস্টের জন্য প্যাকেজ বেছে নিন।
               </p>
             </div>
-            <Link
-              href="/packages"
-              className="rounded-xl bg-[#9E3E28] px-5 py-2.5 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
-            >
-              প্যাকেজসমূহ দেখুন
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.assign("/exams?filter=free")}
+                className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 hover:bg-emerald-100"
+              >
+                আবার / অন্য ফ্রি এক্সাম দিন
+              </button>
+              <Link
+                href="/packages"
+                className="rounded-xl bg-[#9E3E28] px-5 py-2.5 text-sm font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
+              >
+                প্যাকেজসমূহ দেখুন
+              </Link>
+            </div>
           </div>
         </div>
 

@@ -20,6 +20,7 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import { ExamCard, type PublicExamCardItem } from "@/components/exams/ExamCard";
+import { FreeDemoBannerCard } from "@/components/exams/FreeDemoBannerCard";
 import { PackageEnrollButton } from "@/components/packages/PackageEnrollButton";
 
 export const dynamic = "force-dynamic";
@@ -174,6 +175,11 @@ export default async function HomePage() {
             )}
           </div>
         </div>
+      </section>
+
+      {/* Free Demo Exam Light-Green Card (Always visible, no enrollment needed) */}
+      <section className="mx-auto max-w-6xl px-4 pt-10">
+        <FreeDemoBannerCard freeCount={freeExams.length} />
       </section>
 
       {/* Free Guest Exams (No Login Required) */}
