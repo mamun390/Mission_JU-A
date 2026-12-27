@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 
-function FortyPercentBadge({ compact = false }: { compact?: boolean }) {
-  const sizeClass = compact ? "h-24 w-24" : "h-24 w-24 sm:h-28 sm:w-28";
+function FortyPercentBadge({
+  compact = false,
+  pinned = false,
+}: {
+  compact?: boolean;
+  pinned?: boolean;
+}) {
+  const sizeClass = pinned
+    ? "h-12 w-12 sm:h-16 sm:w-16"
+    : compact
+      ? "h-24 w-24"
+      : "h-24 w-24 sm:h-28 sm:w-28";
   return (
     <div className={`relative flex shrink-0 items-center justify-center ${sizeClass}`}>
       <div
@@ -86,14 +96,20 @@ function FortyPercentBadge({ compact = false }: { compact?: boolean }) {
 
 export function DiscountPromoCard({
   compact = false,
+  pinned = false,
 }: {
   compact?: boolean;
+  pinned?: boolean;
 }) {
   return (
     <aside
       aria-label="৪০% ডিসকাউন্ট অফার"
-      className={`relative overflow-hidden rounded-2xl border border-amber-400/45 bg-gradient-to-br from-[#9C341E] via-[#7A2112] to-[#4E1208] text-[#FAF7F2] shadow-lg sm:rounded-3xl ${
-        compact ? "p-5" : "px-5 py-5 sm:px-8 sm:py-6"
+      className={`relative overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-br from-[#9C341E] via-[#7A2112] to-[#4E1208] text-[#FAF7F2] shadow-md ${
+        pinned
+          ? "px-3.5 py-2.5 sm:px-5 sm:py-3"
+          : compact
+            ? "p-5 sm:rounded-3xl shadow-lg"
+            : "px-5 py-5 sm:rounded-3xl sm:px-8 sm:py-6 shadow-lg"
       }`}
     >
       {/* Decorative diagonal light streaks & subtle geometric circles matching ad banner */}
@@ -126,28 +142,60 @@ export function DiscountPromoCard({
       </svg>
 
       <div
-        className={`relative flex items-center justify-between gap-5 ${
-          compact ? "flex-col text-center" : "flex-col md:flex-row"
+        className={`relative flex items-center justify-between ${
+          pinned
+            ? "flex-col gap-2.5 md:flex-row md:gap-4"
+            : compact
+              ? "flex-col gap-5 text-center"
+              : "flex-col gap-5 md:flex-row"
         }`}
       >
         {/* Left copy */}
-        <div className={`space-y-2.5 ${compact ? "flex flex-col items-center" : "max-w-2xl"}`}>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FDE047] via-[#FACC15] to-[#F59E0B] px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-[#4A1408] shadow-[0_0_16px_rgba(250,204,21,0.45)] sm:text-xs">
-            <Sparkles className="h-3.5 w-3.5" />
-            সীমিত সময়ের অফার • SPECIAL OFFER
-          </span>
+        <div
+          className={`${
+            pinned
+              ? "space-y-1 max-w-3xl"
+              : compact
+                ? "flex flex-col items-center space-y-2.5"
+                : "max-w-2xl space-y-2.5"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FDE047] via-[#FACC15] to-[#F59E0B] font-extrabold tracking-wide text-[#4A1408] shadow-[0_0_12px_rgba(250,204,21,0.45)] ${
+                pinned
+                  ? "px-2.5 py-0.5 text-[10px] sm:text-[11px]"
+                  : "px-3.5 py-1 text-[11px] sm:text-xs"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              সীমিত সময়ের অফার • SPECIAL OFFER
+            </span>
 
-          <h2
-            className={`font-extrabold tracking-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] ${
-              compact ? "text-2xl" : "text-2xl sm:text-4xl"
-            }`}
-          >
-            ৪০% ডিসকাউন্ট!
-          </h2>
+            {pinned && (
+              <h2 className="text-base font-extrabold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] sm:text-xl">
+                ৪০% ডিসকাউন্ট!
+              </h2>
+            )}
+          </div>
+
+          {!pinned && (
+            <h2
+              className={`font-extrabold tracking-tight text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)] ${
+                compact ? "text-2xl" : "text-2xl sm:text-4xl"
+              }`}
+            >
+              ৪০% ডিসকাউন্ট!
+            </h2>
+          )}
 
           <p
-            className={`leading-relaxed text-[#FFF3E8] ${
-              compact ? "text-xs" : "text-sm sm:text-base"
+            className={`text-[#FFF3E8] ${
+              pinned
+                ? "text-[11px] leading-snug sm:text-xs"
+                : compact
+                  ? "text-xs leading-relaxed"
+                  : "text-sm leading-relaxed sm:text-base"
             }`}
           >
             আপনি যেকোনো একটি প্যাকেজ এনরোল করে থাকলে অন্য আরেকটি প্যাকেজ
@@ -162,16 +210,24 @@ export function DiscountPromoCard({
 
         {/* Right starburst seal + emerald CTA button */}
         <div
-          className={`flex shrink-0 flex-col items-center gap-3 ${
-            compact ? "w-full" : "sm:flex-row md:flex-col"
+          className={`flex shrink-0 items-center ${
+            pinned
+              ? "w-full justify-between gap-2.5 md:w-auto md:justify-end"
+              : compact
+                ? "w-full flex-col gap-3"
+                : "flex-col gap-3 sm:flex-row md:flex-col"
           }`}
         >
-          <FortyPercentBadge compact={compact} />
+          <FortyPercentBadge compact={compact} pinned={pinned} />
 
           <Link
             href="/packages"
-            className={`inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300/50 bg-gradient-to-b from-[#16A34A] to-[#0B7433] px-5 py-2.5 text-xs font-extrabold text-white shadow-[0_6px_20px_rgba(16,185,129,0.4)] transition hover:from-[#22C55E] hover:to-[#15803D] sm:text-sm ${
-              compact ? "w-full" : "min-w-[195px]"
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300/50 bg-gradient-to-b from-[#16A34A] to-[#0B7433] font-extrabold text-white shadow-[0_4px_14px_rgba(16,185,129,0.4)] transition hover:from-[#22C55E] hover:to-[#15803D] ${
+              pinned
+                ? "px-4 py-2 text-xs sm:text-sm"
+                : compact
+                  ? "w-full px-5 py-2.5 text-xs sm:text-sm"
+                  : "min-w-[195px] px-5 py-2.5 text-xs sm:text-sm"
             }`}
           >
             প্যাকেজ এনরোল করুন

@@ -61,23 +61,24 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen flex-col pb-16 md:pb-0">
-      <header className="sticky top-0 z-30 border-b border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/" className="flex items-center gap-3">
-            <img
-              src="/images/site-logo.png"
-              alt="Mission JU-A Unit"
-              className="h-14 w-14 shrink-0 object-contain drop-shadow-sm sm:h-16 sm:w-16"
-            />
-            <div className="leading-tight">
-              <span className="block text-lg font-extrabold text-[#7C2D1D] sm:text-xl">
-                Mission JU-A Unit
-              </span>
-              <span className="hidden text-[11px] font-medium text-[#5C4D47] sm:block">
-                JU A Unit Admission Preparation
-              </span>
-            </div>
-          </Link>
+      <div className="sticky top-0 z-30">
+        <header className="border-b border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
+            <Link href="/" className="flex items-center gap-3">
+              <img
+                src="/images/site-logo.png"
+                alt="Mission JU-A Unit"
+                className="h-12 w-12 shrink-0 object-contain drop-shadow-sm sm:h-14 sm:w-14"
+              />
+              <div className="leading-tight">
+                <span className="block text-lg font-extrabold text-[#7C2D1D] sm:text-xl">
+                  Mission JU-A Unit
+                </span>
+                <span className="hidden text-[11px] font-medium text-[#5C4D47] sm:block">
+                  JU A Unit Admission Preparation
+                </span>
+              </div>
+            </Link>
 
           <nav className="hidden items-center gap-1 md:flex">
             <Link href="/" className={navLinkClass("/")}>
@@ -151,14 +152,16 @@ export function AppShell({
             )}
           </div>
         </div>
-      </header>
+        </header>
 
-      <main className="flex-1">
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4">
-          <DiscountPromoCard />
+        <div className="border-b border-[#E6DDD4]/80 bg-[#FAF7F2]/92 px-3 py-2 backdrop-blur-md sm:px-4">
+          <div className="mx-auto max-w-6xl">
+            <DiscountPromoCard pinned />
+          </div>
         </div>
-        {children}
-      </main>
+      </div>
+
+      <main className="flex-1">{children}</main>
 
       <footer className="mt-16 border-t border-[#E6DDD4] bg-[#5C1F14] text-[#F5EBE6]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 py-8 text-center md:flex-row md:text-left">

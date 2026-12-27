@@ -121,8 +121,11 @@ function RegisterFormInner() {
 
   if (registeredInfo) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-12">
-        <div className="w-full max-w-lg space-y-5 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
+      <div className="flex min-h-screen flex-col items-center gap-6 px-4 py-4">
+        <div className="sticky top-2 z-30 w-full max-w-5xl">
+          <DiscountPromoCard pinned />
+        </div>
+        <div className="my-auto w-full max-w-lg space-y-5 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
           <Link href="/" className="inline-flex items-center gap-3">
             <img
               src="/images/site-logo.png"
@@ -169,17 +172,16 @@ function RegisterFormInner() {
             </Link>
           </div>
         </div>
-
-        <div className="w-full max-w-lg">
-          <DiscountPromoCard compact />
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
+    <div className="flex min-h-screen flex-col items-center gap-6 px-4 py-4">
+      <div className="sticky top-2 z-30 w-full max-w-5xl">
+        <DiscountPromoCard pinned />
+      </div>
+      <div className="my-auto w-full max-w-md rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
         <Link href="/" className="inline-flex items-center gap-3">
           <img
             src="/images/site-logo.png"
@@ -352,10 +354,6 @@ function RegisterFormInner() {
             লগইন করুন
           </Link>
         </div>
-      </div>
-
-      <div className="w-full max-w-md">
-        <DiscountPromoCard compact />
       </div>
     </div>
   );
