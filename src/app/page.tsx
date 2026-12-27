@@ -32,7 +32,7 @@ export default async function HomePage() {
   ]);
 
   const now = new Date();
-  const [{ data: exams }, { data: notices }, { data: packages }, { data: enrollments }] =
+  const [{ data: exams }, { data: notices }, { data: packages }, { data: enrollments }, { data: waSetting }] =
     await Promise.all([
       supabase
         .from("exams")
@@ -61,7 +61,14 @@ export default async function HomePage() {
             .select("package_id, status")
             .eq("user_id", user.id)
         : Promise.resolve({ data: [] }),
+      supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "whatsapp_number")
+        .maybeSingle(),
     ]);
+
+  const whatsappNumber = waSetting?.value ?? "";
 
   const enrollmentMap = new Map<string, "PENDING" | "APPROVED" | "REJECTED">();
   for (const enr of enrollments ?? []) {
@@ -118,6 +125,13 @@ export default async function HomePage() {
         />
 
         <div className="relative mx-auto max-w-4xl text-center">
+          <div className="mx-auto mb-4 flex justify-center">
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit Logo"
+              className="h-24 w-24 rounded-3xl bg-[#FAF7F2] object-contain p-1.5 shadow-xl ring-2 ring-[#FAF7F2]/40 sm:h-28 sm:w-28"
+            />
+          </div>
           <p className="mb-3 inline-block rounded-full border border-[#FAF7F2]/30 bg-[#FAF7F2]/10 px-4 py-1 text-xs font-semibold text-[#FAF7F2] sm:text-sm">
             জাহাঙ্গীরনগর বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি
           </p>
@@ -262,8 +276,14 @@ export default async function HomePage() {
                 <div className="mt-4 border-t border-[#E6DDD4] pt-4">
                   <PackageEnrollButton
                     packageId={pkg.id}
+                    packageTitle={pkg.title}
+                    priceBdt={pkg.price_bdt}
                     isLoggedIn={Boolean(user)}
                     enrollmentStatus={enrollmentMap.get(pkg.id) ?? "NONE"}
+                    studentCode={user?.studentCode}
+                    studentName={user?.name}
+                    phone={user?.phone}
+                    whatsappNumber={whatsappNumber}
                   />
                 </div>
               </article>

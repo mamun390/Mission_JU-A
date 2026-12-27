@@ -63,17 +63,17 @@ export function AppShell({
     <div className="flex min-h-screen flex-col pb-16 md:pb-0">
       <header className="sticky top-0 z-30 border-b border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-3">
             <img
               src="/images/site-logo.png"
               alt="Mission JU-A Unit"
-              className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm ring-1 ring-[#E6DDD4]"
+              className="h-14 w-14 shrink-0 object-contain drop-shadow-sm sm:h-16 sm:w-16"
             />
             <div className="leading-tight">
-              <span className="block text-lg font-bold text-[#7C2D1D]">
+              <span className="block text-lg font-extrabold text-[#7C2D1D] sm:text-xl">
                 Mission JU-A Unit
               </span>
-              <span className="hidden text-[11px] text-[#5C4D47] sm:block">
+              <span className="hidden text-[11px] font-medium text-[#5C4D47] sm:block">
                 JU A Unit Admission Preparation
               </span>
             </div>
@@ -161,39 +161,55 @@ export function AppShell({
       </main>
 
       <footer className="mt-16 border-t border-[#E6DDD4] bg-[#5C1F14] text-[#F5EBE6]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:text-left">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 py-8 text-center md:flex-row md:text-left">
+          <div className="flex flex-col items-center gap-3 sm:flex-row">
             <img
               src="/images/site-logo.png"
               alt="Mission JU-A Unit"
-              className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm"
+              className="h-20 w-20 shrink-0 rounded-2xl bg-[#FAF7F2] object-contain p-1 shadow-md"
             />
             <div>
-              <p className="text-base font-bold text-[#FAF7F2]">Mission JU-A Unit</p>
-              <p className="text-xs text-[#F5EBE6]/80">
+              <p className="text-lg font-extrabold text-[#FAF7F2]">Mission JU-A Unit</p>
+              <p className="mt-0.5 text-xs text-[#F5EBE6]/85">
                 জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতি • অনলাইন MCQ পরীক্ষা প্ল্যাটফর্ম
               </p>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-xs sm:justify-start">
+                <Link href="/packages" className="hover:underline">
+                  প্যাকেজসমূহ
+                </Link>
+                <Link href="/exams" className="hover:underline">
+                  এক্সামসমূহ
+                </Link>
+                <Link href="/my-results" className="hover:underline">
+                  আমার রেজাল্ট
+                </Link>
+                <Link href="/login" className="hover:underline">
+                  লগইন
+                </Link>
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
-            <a
-              href="https://wa.me/8801521570250"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-full bg-green-600/90 px-3 py-1 font-semibold text-white hover:bg-green-600"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              +8801521570250
-            </a>
-            <Link href="/exams" className="hover:underline">
-              এক্সামসমূহ
-            </Link>
-            <Link href="/my-results" className="hover:underline">
-              আমার রেজাল্ট
-            </Link>
-            <Link href="/login" className="hover:underline">
-              লগইন
-            </Link>
+
+          <div className="flex items-center gap-3 rounded-2xl border border-[#FAF7F2]/20 bg-[#FAF7F2]/10 p-3 backdrop-blur-sm">
+            <div className="rounded-xl bg-white p-1.5 shadow-sm">
+              <img
+                src="/images/whatsapp-qr.svg"
+                alt="WhatsApp QR Code"
+                className="h-20 w-20 object-contain"
+              />
+            </div>
+            <div className="text-left">
+              <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                <MessageCircle className="h-3 w-3" />
+                WhatsApp QR
+              </span>
+              <p className="mt-1.5 text-xs font-bold text-[#FAF7F2]">
+                সরাসরি চ্যাট করতে স্ক্যান করুন
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#F5EBE6]/80">
+                ক্যামেরা দিয়ে স্ক্যান করলেই WhatsApp ইনবক্স খুলবে
+              </p>
+            </div>
           </div>
         </div>
       </footer>

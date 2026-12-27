@@ -104,13 +104,20 @@ export default async function ExamsPage({
     <AppShell user={user}>
       <div className="mx-auto max-w-6xl px-4 py-8">
         <div className="flex flex-col justify-between gap-4 border-b border-[#E6DDD4] pb-5 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-2xl font-bold text-[#7C2D1D] sm:text-3xl">
-              এক্সামসমূহ
-            </h1>
-            <p className="mt-1 text-sm text-[#5C4D47]">
-              ফ্রি ডেমো টেস্ট, সিডিউলড লাইভ এক্সাম এবং সেল্ফ টেস্ট
-            </p>
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit"
+              className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+            />
+            <div>
+              <h1 className="text-2xl font-bold text-[#7C2D1D] sm:text-3xl">
+                এক্সামসমূহ
+              </h1>
+              <p className="mt-1 text-sm text-[#5C4D47]">
+                ফ্রি ডেমো টেস্ট, সিডিউলড লাইভ এক্সাম এবং সেল্ফ টেস্ট
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {tabs.map((tab) => {

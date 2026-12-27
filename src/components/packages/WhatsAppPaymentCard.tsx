@@ -99,8 +99,9 @@ export function WhatsAppPaymentCard({
         <div className="mt-4 space-y-3">
           <p className="text-xs leading-relaxed text-[#5C4D47]">
             এই ID নম্বরটি (<strong>{studentCode}</strong>) ব্যবহার করে পেমেন্ট
-            সম্পন্ন করতে নিচের WhatsApp আইকনে ক্লিক করে কথা বলুন। পেমেন্ট যাচাইয়ের পর
-            অ্যাডমিন অনুমোদন করলে এই প্যাকেজের সব পরীক্ষা দিতে পারবেন।
+            সম্পন্ন করতে নিচের WhatsApp আইকনে ক্লিক করে কথা বলুন (Communicate on
+            WhatsApp)। পেমেন্ট যাচাইয়ের পর অ্যাডমিন অনুমোদন করলে এই প্যাকেজের সব
+            পরীক্ষা দিতে পারবেন।
           </p>
 
           {waUrl ? (
@@ -111,7 +112,7 @@ export function WhatsAppPaymentCard({
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-green-700"
             >
               <MessageCircle className="h-5 w-5" />
-              WhatsApp-এ পেমেন্টের জন্য কথা বলুন ({whatsappNumber})
+              Communicate on WhatsApp — মেসেজ পাঠান
             </a>
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

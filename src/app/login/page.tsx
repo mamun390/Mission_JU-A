@@ -47,13 +47,13 @@ function LoginFormInner() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
-        <Link href="/" className="inline-flex items-center gap-2.5">
+        <Link href="/" className="inline-flex items-center gap-3">
           <img
             src="/images/site-logo.png"
             alt="Mission JU-A Unit"
-            className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm ring-1 ring-[#E6DDD4]"
+            className="h-16 w-16 shrink-0 object-contain drop-shadow-sm"
           />
-          <span className="text-xl font-bold text-[#7C2D1D]">Mission JU-A Unit</span>
+          <span className="text-2xl font-extrabold text-[#7C2D1D]">Mission JU-A Unit</span>
         </Link>
 
         <h1 className="mt-5 text-2xl font-bold text-[#7C2D1D]">লগইন করুন</h1>

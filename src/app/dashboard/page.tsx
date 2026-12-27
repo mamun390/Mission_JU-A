@@ -123,22 +123,29 @@ export default async function DashboardPage() {
     <AppShell user={user}>
       <div className="mx-auto max-w-6xl space-y-10 px-4 py-8">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-sm">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-bold uppercase text-[#9E3E28]">
-                স্বাগতম
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit"
+              className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-bold uppercase text-[#9E3E28]">
+                  স্বাগতম
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F5EBE6] px-2.5 py-0.5 font-mono text-xs font-bold text-[#7C2D1D]">
+                  <IdCard className="h-3.5 w-3.5" />
+                  ID: {user.studentCode}
+                </span>
+              </div>
+              <h1 className="mt-1 text-2xl font-bold text-[#7C2D1D]">
+                {user.name}
+              </h1>
+              <p className="mt-0.5 text-sm text-[#5C4D47]">
+                JU A Unit ভর্তি প্রস্তুতি ড্যাশবোর্ড
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5EBE6] px-2.5 py-0.5 font-mono text-xs font-bold text-[#7C2D1D]">
-                <IdCard className="h-3.5 w-3.5" />
-                ID: {user.studentCode}
-              </span>
             </div>
-            <h1 className="mt-1 text-2xl font-bold text-[#7C2D1D]">
-              {user.name}
-            </h1>
-            <p className="mt-0.5 text-sm text-[#5C4D47]">
-              JU A Unit ভর্তি প্রস্তুতি ড্যাশবোর্ড
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link

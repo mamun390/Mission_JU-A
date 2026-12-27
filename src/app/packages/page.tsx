@@ -13,7 +13,7 @@ export default async function PackagesPage() {
     Promise.resolve(getSupabaseAdmin()),
   ]);
 
-  const [{ data: packages }, { data: exams }, { data: enrollments }, { count: freeExamCount }] =
+  const [{ data: packages }, { data: exams }, { data: enrollments }, { count: freeExamCount }, { data: waSetting }] =
     await Promise.all([
       supabase
         .from("exam_packages")
@@ -37,7 +37,14 @@ export default async function PackagesPage() {
         .select("id", { count: "exact", head: true })
         .eq("status", "PUBLISHED")
         .eq("exam_mode", "FREE_GUEST"),
+      supabase
+        .from("site_settings")
+        .select("value")
+        .eq("key", "whatsapp_number")
+        .maybeSingle(),
     ]);
+
+  const whatsappNumber = waSetting?.value ?? "";
 
   const examCountMap = new Map<string, number>();
   for (const e of exams ?? []) {
@@ -57,17 +64,24 @@ export default async function PackagesPage() {
   return (
     <AppShell user={user}>
       <div className="mx-auto max-w-6xl px-4 py-8">
-        <div className="border-b border-[#E6DDD4] pb-5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#9E3E28]">
-            <Package className="h-4 w-4" />
-            JU A Unit Exam Packages
+        <div className="flex items-center gap-4 border-b border-[#E6DDD4] pb-5">
+          <img
+            src="/images/site-logo.png"
+            alt="Mission JU-A Unit"
+            className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+          />
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#9E3E28]">
+              <Package className="h-4 w-4" />
+              JU A Unit Exam Packages
+            </div>
+            <h1 className="mt-0.5 text-2xl font-bold text-[#7C2D1D] sm:text-3xl">
+              এক্সাম প্যাকেজসমূহ
+            </h1>
+            <p className="mt-1 text-sm text-[#5C4D47]">
+              আপনার প্রস্তুতি অনুযায়ী প্যাকেজ বেছে নিয়ে রেজিস্ট্রেশন বা এনরোল করুন। এনরোলের পর WhatsApp আইকনে ক্লিক করে পেমেন্ট সম্পন্ন করলে অ্যাডমিন সব পরীক্ষা আনলক করে দেবেন।
+            </p>
           </div>
-          <h1 className="mt-1 text-2xl font-bold text-[#7C2D1D] sm:text-3xl">
-            এক্সাম প্যাকেজসমূহ
-          </h1>
-          <p className="mt-1 text-sm text-[#5C4D47]">
-            আপনার প্রস্তুতি অনুযায়ী প্যাকেজ বেছে নিয়ে রেজিস্ট্রেশন করুন। রেজিস্ট্রেশনের পর প্রাপ্ত ID নম্বর দিয়ে WhatsApp-এ পেমেন্ট সম্পন্ন করলে অ্যাডমিন সব পরীক্ষা আনলক করে দেবেন।
-          </p>
         </div>
 
         <div className="mt-6">
@@ -127,8 +141,14 @@ export default async function PackagesPage() {
                   <div className="mt-5 border-t border-[#E6DDD4] pt-4">
                     <PackageEnrollButton
                       packageId={pkg.id}
+                      packageTitle={pkg.title}
+                      priceBdt={pkg.price_bdt}
                       isLoggedIn={Boolean(user)}
                       enrollmentStatus={status}
+                      studentCode={user?.studentCode}
+                      studentName={user?.name}
+                      phone={user?.phone}
+                      whatsappNumber={whatsappNumber}
                     />
                   </div>
                 </article>
