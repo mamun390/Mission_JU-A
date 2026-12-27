@@ -339,7 +339,7 @@ export function ExamFormClient({
           </label>
           <input
             type="number"
-            step="0.25"
+            step="any"
             min={0}
             required
             disabled={locked}
@@ -366,7 +366,7 @@ export function ExamFormClient({
             </label>
             <input
               type="number"
-              step="0.05"
+              step="any"
               min={0}
               disabled={locked || !negativeEnabled}
               value={negativeValue}
