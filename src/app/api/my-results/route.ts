@@ -13,9 +13,10 @@ export async function GET() {
   const { data: attempts, error } = await supabase
     .from("exam_attempts")
     .select(
-      "id, exam_id, attempt_type, status, started_at, submitted_at, final_score, total_marks, correct_count, wrong_count, skipped_count, exams(id, title, category, exam_mode, live_end_at, result_policy, result_release_at, status)"
+      "id, exam_id, attempt_type, status, started_at, submitted_at, final_score, total_marks, correct_count, wrong_count, skipped_count, exams!inner(id, title, category, exam_mode, live_end_at, result_policy, result_release_at, status)"
     )
     .eq("user_id", auth.user.id)
+    .neq("exams.status", "CANCELLED")
     .order("created_at", { ascending: false });
 
   if (error) {

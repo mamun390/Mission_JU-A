@@ -25,7 +25,7 @@ export async function GET(
     .eq("id", examId)
     .maybeSingle();
 
-  if (error || !exam || exam.status === "DRAFT") {
+  if (error || !exam || exam.status !== "PUBLISHED") {
     return NextResponse.json(
       { code: "EXAM_NOT_FOUND", message: "এক্সামটি পাওয়া যায়নি।" },
       { status: 404 }

@@ -32,7 +32,7 @@ export default async function ExamsPage({
       .select(
         "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title), questions(count)"
       )
-      .in("status", ["PUBLISHED", "CANCELLED"])
+      .eq("status", "PUBLISHED")
       .order("live_start_at", { ascending: false }),
     supabase
       .from("exam_packages")

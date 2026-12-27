@@ -23,7 +23,7 @@ export default async function ExamRunnerPage({
   const { data: attempt } = await supabase
     .from("exam_attempts")
     .select(
-      "id, exam_id, user_id, attempt_type, status, started_at, expires_at, draft_revision, exams(title)"
+      "id, exam_id, user_id, attempt_type, status, started_at, expires_at, draft_revision, exams(title, status)"
     )
     .eq("id", attemptId)
     .maybeSingle();
@@ -32,7 +32,7 @@ export default async function ExamRunnerPage({
     notFound();
   }
 
-  if (attempt.user_id !== user.id) {
+  if (attempt.user_id !== user.id || attempt.exams?.status === "CANCELLED") {
     notFound();
   }
 

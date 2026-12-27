@@ -56,6 +56,15 @@ export default async function ResultDetailPage({
     notFound();
   }
 
+  // Students do not see cancelled exams; staff still can.
+  if (
+    attempt.exams.status === "CANCELLED" &&
+    user.role !== "ADMIN" &&
+    user.role !== "INSTRUCTOR"
+  ) {
+    notFound();
+  }
+
   if (attempt.status === "IN_PROGRESS") {
     redirect(`/exam/${attempt.exam_id}/attempt/${attempt.id}`);
   }

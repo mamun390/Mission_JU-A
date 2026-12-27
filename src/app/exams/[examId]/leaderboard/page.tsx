@@ -34,7 +34,7 @@ export default async function LeaderboardPage({
     .eq("id", examId)
     .maybeSingle();
 
-  if (!exam || exam.status === "DRAFT") {
+  if (!exam || exam.status !== "PUBLISHED") {
     notFound();
   }
 

@@ -140,6 +140,30 @@ export default function AdminDashboardPage() {
     await loadData();
   }
 
+  async function deleteExam(exam: AdminExamItem) {
+    const warning =
+      exam.attemptCount > 0
+        ? `\n\nএই এক্সামের ${exam.attemptCount}টি অ্যাটাম্পট ও তাদের রেজাল্টও মুছে যাবে।`
+        : "";
+    if (
+      !window.confirm(
+        `"${exam.title}" এক্সামটি স্থায়ীভাবে মুছে ফেলবেন? এর ${exam.questionCount}টি প্রশ্নসহ সব তথ্য মুছে যাবে, ফিরিয়ে আনা যাবে না।${warning}`
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    setMessage(null);
+    const res = await fetch(`/api/admin/exams/${exam.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(data.message ?? "এক্সামটি মুছে ফেলা যায়নি।");
+      return;
+    }
+    setMessage("এক্সামটি মুছে ফেলা হয়েছে।");
+    await loadData();
+  }
+
   async function deleteNotice(id: string) {
     await fetch(`/api/admin/notices?id=${id}`, { method: "DELETE" });
     await loadData();
@@ -315,6 +339,17 @@ export default function AdminDashboardPage() {
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       বাতিল
+                    </button>
+                  )}
+
+                  {exam.status === "CANCELLED" && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteExam(exam)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      মুছে ফেলুন
                     </button>
                   )}
 

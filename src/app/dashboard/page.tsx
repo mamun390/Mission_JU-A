@@ -55,9 +55,10 @@ export default async function DashboardPage() {
     supabase
       .from("exam_attempts")
       .select(
-        "id, exam_id, attempt_type, status, final_score, total_marks, submitted_at, exams(title, exam_mode, status, live_end_at, result_policy, result_release_at)"
+        "id, exam_id, attempt_type, status, final_score, total_marks, submitted_at, exams!inner(title, exam_mode, status, live_end_at, result_policy, result_release_at)"
       )
       .eq("user_id", user.id)
+      .neq("exams.status", "CANCELLED")
       .order("created_at", { ascending: false })
       .limit(5),
     supabase
