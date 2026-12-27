@@ -37,7 +37,7 @@ export default async function HomePage() {
       supabase
         .from("exams")
         .select(
-          "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title)"
+          "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title), questions(count)"
         )
         .eq("status", "PUBLISHED")
         .order("live_start_at", { ascending: false })
@@ -63,30 +63,19 @@ export default async function HomePage() {
         : Promise.resolve({ data: [] }),
     ]);
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const qCountMap = new Map<string, number>();
-  if (examIds.length > 0) {
-    const { data: qRows } = await supabase
-      .from("questions")
-      .select("exam_id")
-      .in("exam_id", examIds);
-    for (const r of qRows ?? []) {
-      qCountMap.set(r.exam_id, (qCountMap.get(r.exam_id) ?? 0) + 1);
-    }
-  }
-
   const enrollmentMap = new Map<string, "PENDING" | "APPROVED" | "REJECTED">();
   for (const enr of enrollments ?? []) {
     enrollmentMap.set(enr.package_id, enr.status);
   }
 
-  const enriched: PublicExamCardItem[] = (exams ?? []).map((exam) => {
-    const qCount = qCountMap.get(exam.id) ?? 0;
+  // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
+  const enriched: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
+    const qCount = questions[0]?.count ?? 0;
     return {
       ...exam,
       packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
+      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
       lifecycle: computeExamLifecycle(exam, now),
       practiceAvailable: canTakePractice(exam, now),
       resultReleased: isResultReleased(exam, now),

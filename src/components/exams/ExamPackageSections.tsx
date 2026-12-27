@@ -1,0 +1,40 @@
+import { BadgeCheck, Package } from "lucide-react";
+import { ExamCard } from "@/components/exams/ExamCard";
+import type { ExamPackageGroup } from "@/lib/exams/grouping";
+
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const toBn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+
+/** One section per package, each with its own heading and grid of exam cards. */
+export function ExamPackageSections({ groups }: { groups: ExamPackageGroup[] }) {
+  return (
+    <div className="space-y-10">
+      {groups.map((group) => (
+        <section key={group.key} id={`package-${group.key}`} className="scroll-mt-24">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DDD4] pb-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-[#7C2D1D] sm:text-xl">
+              <Package className="h-5 w-5 shrink-0 text-[#9E3E28]" />
+              {group.title}
+            </h2>
+            <div className="flex items-center gap-2">
+              {group.enrolled && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  এনরোলড
+                </span>
+              )}
+              <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-semibold text-[#7C2D1D]">
+                {toBn(group.exams.length)}টি এক্সাম
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {group.exams.map((exam) => (
+              <ExamCard key={exam.id} exam={exam} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

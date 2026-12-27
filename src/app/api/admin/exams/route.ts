@@ -14,7 +14,8 @@ export async function GET() {
   const supabase = getSupabaseAdmin();
   let query = supabase
     .from("exams")
-    .select("*, exam_packages(id, title)")
+    // Counted in the database; fetching question/attempt rows instead is capped at 1000 rows.
+    .select("*, exam_packages(id, title), questions(count), exam_attempts(count)")
     .order("created_at", { ascending: false });
 
   if (auth.user.role === "INSTRUCTOR") {
@@ -40,29 +41,11 @@ export async function GET() {
     );
   }
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const qCountMap = new Map<string, number>();
-  const attemptCountMap = new Map<string, number>();
-
-  if (examIds.length > 0) {
-    const [{ data: qRows }, { data: aRows }] = await Promise.all([
-      supabase.from("questions").select("exam_id").in("exam_id", examIds),
-      supabase.from("exam_attempts").select("exam_id").in("exam_id", examIds),
-    ]);
-
-    for (const r of qRows ?? []) {
-      qCountMap.set(r.exam_id, (qCountMap.get(r.exam_id) ?? 0) + 1);
-    }
-    for (const r of aRows ?? []) {
-      attemptCountMap.set(r.exam_id, (attemptCountMap.get(r.exam_id) ?? 0) + 1);
-    }
-  }
-
   const now = new Date();
-  const list = (exams ?? []).map((exam) => ({
+  const list = (exams ?? []).map(({ questions, exam_attempts, ...exam }) => ({
     ...exam,
-    questionCount: qCountMap.get(exam.id) ?? 0,
-    attemptCount: attemptCountMap.get(exam.id) ?? 0,
+    questionCount: questions[0]?.count ?? 0,
+    attemptCount: exam_attempts[0]?.count ?? 0,
     lifecycle: computeExamLifecycle(exam, now),
   }));
 

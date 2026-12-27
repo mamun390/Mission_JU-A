@@ -16,7 +16,7 @@ export async function GET() {
     supabase
       .from("exams")
       .select(
-        "id, title, slug, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, published_at, exam_packages(id, title)"
+        "id, title, slug, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, published_at, exam_packages(id, title), questions(count)"
       )
       .in("status", ["PUBLISHED", "CANCELLED"])
       .order("live_start_at", { ascending: false }),
@@ -35,28 +35,15 @@ export async function GET() {
     );
   }
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const questionCounts = new Map<string, number>();
-
-  if (examIds.length > 0) {
-    const { data: qRows } = await supabase
-      .from("questions")
-      .select("exam_id")
-      .in("exam_id", examIds);
-
-    for (const r of qRows ?? []) {
-      questionCounts.set(r.exam_id, (questionCounts.get(r.exam_id) ?? 0) + 1);
-    }
-  }
-
-  const enriched = (exams ?? []).map((exam) => {
-    const qCount = questionCounts.get(exam.id) ?? 0;
+  // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
+  const enriched = (exams ?? []).map(({ questions, ...exam }) => {
+    const qCount = questions[0]?.count ?? 0;
     const lifecycle = computeExamLifecycle(exam, now);
     return {
       ...exam,
       packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
+      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
       lifecycle,
       practiceAvailable: canTakePractice(exam, now),
       resultReleased: isResultReleased(exam, now),

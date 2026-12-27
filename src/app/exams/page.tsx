@@ -8,47 +8,54 @@ import {
   isResultReleased,
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
-import { ExamCard, type PublicExamCardItem } from "@/components/exams/ExamCard";
+import type { PublicExamCardItem } from "@/components/exams/ExamCard";
+import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
+import { groupExamsByPackage } from "@/lib/exams/grouping";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExamsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; pkg?: string }>;
 }) {
   const [{ user }, params] = await Promise.all([getSessionUser(), searchParams]);
   const filter = (params.filter || "all").toLowerCase();
+  const selectedPkg = params.pkg || null;
 
   const supabase = getSupabaseAdmin();
   const now = new Date();
-  const { data: exams } = await supabase
-    .from("exams")
-    .select(
-      "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title)"
-    )
-    .in("status", ["PUBLISHED", "CANCELLED"])
-    .order("live_start_at", { ascending: false });
+  // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
+  const [{ data: exams }, { data: packages }, { data: enrollments }] = await Promise.all([
+    supabase
+      .from("exams")
+      .select(
+        "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title), questions(count)"
+      )
+      .in("status", ["PUBLISHED", "CANCELLED"])
+      .order("live_start_at", { ascending: false }),
+    supabase
+      .from("exam_packages")
+      .select("id, title")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false }),
+    user
+      ? supabase
+          .from("package_enrollments")
+          .select("package_id")
+          .eq("user_id", user.id)
+          .eq("status", "APPROVED")
+      : Promise.resolve({ data: [] as { package_id: string }[] }),
+  ]);
+  const enrolledPackageIds = new Set((enrollments ?? []).map((e) => e.package_id));
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const qCountMap = new Map<string, number>();
-  if (examIds.length > 0) {
-    const { data: qRows } = await supabase
-      .from("questions")
-      .select("exam_id")
-      .in("exam_id", examIds);
-    for (const r of qRows ?? []) {
-      qCountMap.set(r.exam_id, (qCountMap.get(r.exam_id) ?? 0) + 1);
-    }
-  }
-
-  const allItems: PublicExamCardItem[] = (exams ?? []).map((exam) => {
-    const qCount = qCountMap.get(exam.id) ?? 0;
+  const allItems: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
+    const qCount = questions[0]?.count ?? 0;
     return {
       ...exam,
       packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
+      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
       lifecycle: computeExamLifecycle(exam, now),
       practiceAvailable: canTakePractice(exam, now),
       resultReleased: isResultReleased(exam, now),
@@ -68,6 +75,21 @@ export default async function ExamsPage({
       );
     return true;
   });
+
+  // One section per package; within a package, Model-01 comes first.
+  const groups = groupExamsByPackage(filtered, packages ?? [], enrolledPackageIds);
+  const visibleGroups = selectedPkg ? groups.filter((g) => g.key === selectedPkg) : groups;
+  const pkgHref = (key: string | null) => {
+    const q = new URLSearchParams();
+    if (filter !== "all") q.set("filter", filter);
+    if (key) q.set("pkg", key);
+    const s = q.toString();
+    return s ? `/exams?${s}` : "/exams";
+  };
+  const pkgChips = [
+    { key: null as string | null, label: "সব প্যাকেজ", count: filtered.length },
+    ...groups.map((g) => ({ key: g.key as string | null, label: g.title, count: g.exams.length })),
+  ];
 
   const tabs = [
     { key: "all", label: "সব এক্সাম", href: "/exams" },
@@ -123,11 +145,30 @@ export default async function ExamsPage({
           </Link>
         </div>
 
-        {filtered.length > 0 ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((exam) => (
-              <ExamCard key={exam.id} exam={exam} />
-            ))}
+        {groups.length > 1 && (
+          <nav aria-label="প্যাকেজ অনুযায়ী এক্সাম" className="mt-5 flex flex-wrap gap-2">
+            {pkgChips.map((chip) => {
+              const active = selectedPkg === chip.key;
+              return (
+                <Link
+                  key={chip.key ?? "all"}
+                  href={pkgHref(chip.key)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "border-[#7C2D1D] bg-[#7C2D1D] text-[#FAF7F2]"
+                      : "border-[#E6DDD4] bg-[#FFFDF9] text-[#5C4D47] hover:bg-[#F5EBE6] hover:text-[#7C2D1D]"
+                  }`}
+                >
+                  {chip.label} ({chip.count})
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {visibleGroups.length > 0 ? (
+          <div className="mt-6">
+            <ExamPackageSections groups={visibleGroups} />
           </div>
         ) : (
           <div className="mt-8 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-10 text-center">

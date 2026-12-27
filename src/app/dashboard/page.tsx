@@ -20,7 +20,9 @@ import {
   isResultReleased,
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
-import { ExamCard, type PublicExamCardItem } from "@/components/exams/ExamCard";
+import type { PublicExamCardItem } from "@/components/exams/ExamCard";
+import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
+import { groupExamsByPackage } from "@/lib/exams/grouping";
 import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
 
 export const dynamic = "force-dynamic";
@@ -39,15 +41,17 @@ export default async function DashboardPage() {
     { data: recentAttempts },
     { data: enrollments },
     { data: waSetting },
+    { data: packages },
   ] = await Promise.all([
+    // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
     supabase
       .from("exams")
       .select(
-        "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title)"
+        "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title), questions(count)"
       )
       .eq("status", "PUBLISHED")
       .order("live_start_at", { ascending: true, nullsFirst: false })
-      .limit(30),
+      .limit(500),
     supabase
       .from("exam_attempts")
       .select(
@@ -68,27 +72,20 @@ export default async function DashboardPage() {
       .select("value")
       .eq("key", "whatsapp_number")
       .maybeSingle(),
+    supabase
+      .from("exam_packages")
+      .select("id, title")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false }),
   ]);
 
-  const examIds = (exams ?? []).map((e) => e.id);
-  const qCountMap = new Map<string, number>();
-  if (examIds.length > 0) {
-    const { data: qRows } = await supabase
-      .from("questions")
-      .select("exam_id")
-      .in("exam_id", examIds);
-    for (const r of qRows ?? []) {
-      qCountMap.set(r.exam_id, (qCountMap.get(r.exam_id) ?? 0) + 1);
-    }
-  }
-
-  const enriched: PublicExamCardItem[] = (exams ?? []).map((exam) => {
-    const qCount = qCountMap.get(exam.id) ?? 0;
+  const enriched: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
+    const qCount = questions[0]?.count ?? 0;
     return {
       ...exam,
       packageTitle: exam.exam_packages?.title ?? null,
       questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(2)),
+      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
       lifecycle: computeExamLifecycle(exam, now),
       practiceAvailable: canTakePractice(exam, now),
       resultReleased: isResultReleased(exam, now),
@@ -114,6 +111,11 @@ export default async function DashboardPage() {
       e.exam_mode === "SELF_TEST" ||
       (e.exam_mode === "SCHEDULED_LIVE" && e.practiceAvailable)
   );
+  // One section per package (enrolled packages first); within a package, Model-01 comes first.
+  const approvedPackageIds = new Set(
+    (enrollments ?? []).filter((e) => e.status === "APPROVED").map((e) => e.package_id)
+  );
+  const reExamGroups = groupExamsByPackage(reExamAndSelfTests, packages ?? [], approvedPackageIds);
   const whatsappNumber = waSetting?.value ?? "";
 
   return (
@@ -299,11 +301,9 @@ export default async function DashboardPage() {
           <p className="mt-0.5 text-xs text-[#5C4D47]">
             লাইভ এক্সাম শেষ হয়ে গেলে বা মিস করলেও নিচের পরীক্ষাগুলো যেকোনো সময় দিতে পারবেন।
           </p>
-          {reExamAndSelfTests.length > 0 ? (
-            <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {reExamAndSelfTests.map((exam) => (
-                <ExamCard key={exam.id} exam={exam} />
-              ))}
+          {reExamGroups.length > 0 ? (
+            <div className="mt-4">
+              <ExamPackageSections groups={reExamGroups} />
             </div>
           ) : (
             <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 text-sm text-[#5C4D47]">
