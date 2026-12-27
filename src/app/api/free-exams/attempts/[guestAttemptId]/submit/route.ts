@@ -109,7 +109,7 @@ export async function POST(
     };
   });
 
-  const finalScore = Number(score.toFixed(2));
+  const finalScore = Number(score.toFixed(3));
   const finalStatus = isAuto ? "AUTO_SUBMITTED" : "SUBMITTED";
   const submittedAt = new Date().toISOString();
 

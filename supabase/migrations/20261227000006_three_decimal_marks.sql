@@ -11,6 +11,9 @@ ALTER TABLE public.attempt_answers
 ALTER TABLE public.exam_attempts
   ALTER COLUMN final_score TYPE NUMERIC(10,3);
 
+ALTER TABLE public.guest_exam_attempts
+  ALTER COLUMN final_score TYPE NUMERIC(10,3);
+
 -- Same function as in 20261203000002, with three-decimal score arithmetic.
 CREATE OR REPLACE FUNCTION public.grade_and_submit_attempt(
   p_attempt_id UUID,
