@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, BarChart3 } from "lucide-react";
+import { MathText } from "@/components/MathText";
 
 interface AnalyticsData {
   exam: { title: string };
@@ -126,7 +127,7 @@ export default function AdminAnalyticsPage() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50/50 px-4 py-2.5 text-sm"
               >
                 <span className="truncate font-medium text-[#1F1715]">
-                  #{m.sortOrder}. {m.questionText}
+                  #{m.sortOrder}. <MathText text={m.questionText} />
                 </span>
                 <span className="shrink-0 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
                   ভুল: {m.wrong} বার
@@ -157,7 +158,7 @@ export default function AdminAnalyticsPage() {
               {data.questionAnalytics.map((q) => (
                 <tr key={q.questionId}>
                   <td className="py-2.5 pr-3 font-bold">{q.sortOrder}</td>
-                  <td className="max-w-md truncate py-2.5 pr-3">{q.questionText}</td>
+                  <td className="max-w-md truncate py-2.5 pr-3"><MathText text={q.questionText} /></td>
                   <td className="py-2.5 pr-3 font-semibold text-green-700">
                     {q.correct}
                   </td>

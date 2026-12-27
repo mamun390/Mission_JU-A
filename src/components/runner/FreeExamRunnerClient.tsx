@@ -12,6 +12,7 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
+import { MathText } from "@/components/MathText";
 
 type OptionKey = "A" | "B" | "C" | "D";
 
@@ -222,7 +223,7 @@ export function FreeExamRunnerClient({
                   </span>
                 )}
               </div>
-              <p className="mt-2 font-medium text-[#1F1715]">{q.questionText}</p>
+              <p className="mt-2 whitespace-pre-line font-medium text-[#1F1715]"><MathText text={q.questionText} /></p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {q.options.map((opt) => {
                   const isCorrect = opt.key === q.correctOption;
@@ -232,14 +233,14 @@ export function FreeExamRunnerClient({
                   else if (isUser) cls = "border-red-400 bg-red-50 font-semibold text-red-900";
                   return (
                     <div key={opt.key} className={`rounded-xl border px-3 py-2 text-sm ${cls}`}>
-                      <strong>{BN_LABEL[opt.key]}.</strong> {opt.text}
+                      <strong>{BN_LABEL[opt.key]}.</strong> <MathText text={opt.text} />
                     </div>
                   );
                 })}
               </div>
               {q.explanation && (
                 <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
-                  <strong>ব্যাখ্যা:</strong> {q.explanation}
+                  <strong>ব্যাখ্যা:</strong> <MathText text={q.explanation} />
                 </div>
               )}
             </div>
@@ -318,8 +319,8 @@ export function FreeExamRunnerClient({
               key={q.questionId}
               className="rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-5 shadow-sm"
             >
-              <p className="font-bold text-[#7C2D1D]">
-                {q.displayOrder}. {q.questionText}
+              <p className="whitespace-pre-line font-bold text-[#7C2D1D]">
+                {q.displayOrder}. <MathText text={q.questionText} />
               </p>
               <div className="mt-4 grid gap-2.5">
                 {q.options.map((opt) => {
@@ -343,7 +344,7 @@ export function FreeExamRunnerClient({
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#E6DDD4] bg-white text-xs font-bold text-[#7C2D1D]">
                         {BN_LABEL[opt.key]}
                       </span>
-                      <span>{opt.text}</span>
+                      <span><MathText text={opt.text} /></span>
                     </button>
                   );
                 })}

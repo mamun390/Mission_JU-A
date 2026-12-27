@@ -12,6 +12,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import { formatDhakaDateTime, isResultReleased } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
+import { MathText } from "@/components/MathText";
 
 export const dynamic = "force-dynamic";
 
@@ -280,7 +281,7 @@ export default async function ResultDetailPage({
                   </div>
 
                   <p className="mt-3 whitespace-pre-line font-medium text-[#1F1715]">
-                    {q.question_text_snapshot}
+                    <MathText text={q.question_text_snapshot} />
                   </p>
 
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -305,7 +306,7 @@ export default async function ResultDetailPage({
                           <span className="font-bold">
                             {BN_LABEL[opt.key] ?? opt.key}.
                           </span>
-                          <span className="flex-1">{opt.text}</span>
+                          <span className="flex-1"><MathText text={opt.text} /></span>
                           {isCorrectOpt && (
                             <span className="text-[11px] font-bold text-green-700">
                               সঠিক
@@ -323,7 +324,7 @@ export default async function ResultDetailPage({
 
                   {q.explanation_snapshot && (
                     <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs leading-relaxed text-sky-950 sm:text-sm">
-                      <strong>ব্যাখ্যা:</strong> {q.explanation_snapshot}
+                      <strong>ব্যাখ্যা:</strong> <MathText text={q.explanation_snapshot} />
                     </div>
                   )}
                 </div>

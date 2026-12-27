@@ -13,6 +13,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { MathText } from "@/components/MathText";
 
 interface QuestionRow {
   id: string;
@@ -389,11 +390,11 @@ export default function AdminExamQuestionsPage() {
                       className="rounded-lg border border-[#E6DDD4] bg-white p-3 text-xs"
                     >
                       <p className="font-bold text-[#7C2D1D]">
-                        সারি {p.rowNumber}: {p.questionText}
+                        সারি {p.rowNumber}: <MathText text={p.questionText} />
                       </p>
                       <p className="mt-1 text-[#5C4D47]">
-                        ক: {p.optionA} | খ: {p.optionB} | গ: {p.optionC} | ঘ:{" "}
-                        {p.optionD} •{" "}
+                        ক: <MathText text={p.optionA} /> | খ: <MathText text={p.optionB} /> | গ: <MathText text={p.optionC} /> | ঘ:{" "}
+                        <MathText text={p.optionD} /> •{" "}
                         <strong className="text-green-700">
                           সঠিক: {p.correctOption}
                         </strong>
@@ -501,7 +502,7 @@ export default function AdminExamQuestionsPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="font-bold text-[#7C2D1D]">
-                  {q.sort_order}. {q.question_text}
+                  {q.sort_order}. <MathText text={q.question_text} />
                 </p>
                 {!locked && (
                   <button
@@ -514,15 +515,15 @@ export default function AdminExamQuestionsPage() {
                 )}
               </div>
               <p className="mt-1.5 text-xs text-[#5C4D47]">
-                ক: {q.option_a} | খ: {q.option_b} | গ: {q.option_c} | ঘ:{" "}
-                {q.option_d} •{" "}
+                ক: <MathText text={q.option_a} /> | খ: <MathText text={q.option_b} /> | গ: <MathText text={q.option_c} /> | ঘ:{" "}
+                <MathText text={q.option_d} /> •{" "}
                 <strong className="text-green-700">
                   উত্তর: {q.correct_option}
                 </strong>
               </p>
               {q.explanation && (
                 <p className="mt-1 text-xs text-sky-900">
-                  ব্যাখ্যা: {q.explanation}
+                  ব্যাখ্যা: <MathText text={q.explanation} />
                 </p>
               )}
             </div>

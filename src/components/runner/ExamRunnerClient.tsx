@@ -15,6 +15,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { MathText } from "@/components/MathText";
 
 type OptionKey = "A" | "B" | "C" | "D";
 
@@ -530,7 +531,7 @@ export function ExamRunnerClient({ initial }: { initial: InitialPayload }) {
                 </div>
 
                 <p className="mt-4 whitespace-pre-line text-base font-medium leading-relaxed text-[#1F1715]">
-                  {q.questionText}
+                  <MathText text={q.questionText} />
                 </p>
 
                 {q.imageUrl && (
@@ -564,7 +565,7 @@ export function ExamRunnerClient({ initial }: { initial: InitialPayload }) {
                         >
                           {BN_OPT_LABELS[opt.key]}
                         </span>
-                        <span className="flex-1">{opt.text}</span>
+                        <span className="flex-1"><MathText text={opt.text} /></span>
                       </button>
                     );
                   })}
