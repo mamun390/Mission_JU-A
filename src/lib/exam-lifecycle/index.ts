@@ -124,7 +124,7 @@ export function buildWhatsAppPaymentUrl(
   const normalized = digits.startsWith("01") ? `88${digits}` : digits;
 
   const text = [
-    `আসসালামু আলাইকুম, আমি Mission_JU-A তে পেমেন্ট ও প্যাকেজ অ্যাপ্রুভাল নিতে চাই।`,
+    `আসসালামু আলাইকুম, আমি Mission JU-A Unit তে পেমেন্ট ও প্যাকেজ অ্যাপ্রুভাল নিতে চাই।`,
     `Student ID: ${params.studentCode}`,
     `নাম: ${params.studentName}`,
     `মোবাইল: ${params.phone}`,

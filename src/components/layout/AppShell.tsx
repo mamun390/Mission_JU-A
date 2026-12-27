@@ -67,7 +67,7 @@ export function AppShell({
             </span>
             <div className="leading-tight">
               <span className="block text-lg font-bold text-[#7C2D1D]">
-                Mission_JU-A
+                Mission JU-A Unit
               </span>
               <span className="hidden text-[11px] text-[#5C4D47] sm:block">
                 JU A Unit Admission Preparation
@@ -154,7 +154,7 @@ export function AppShell({
       <footer className="mt-16 border-t border-[#E6DDD4] bg-[#5C1F14] text-[#F5EBE6]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:text-left">
           <div>
-            <p className="text-base font-bold text-[#FAF7F2]">Mission_JU-A</p>
+            <p className="text-base font-bold text-[#FAF7F2]">Mission JU-A Unit</p>
             <p className="text-xs text-[#F5EBE6]/80">
               জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতি • অনলাইন MCQ পরীক্ষা প্ল্যাটফর্ম
             </p>

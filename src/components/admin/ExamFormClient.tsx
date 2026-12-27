@@ -76,14 +76,15 @@ export function ExamFormClient({
   const [durationMinutes, setDurationMinutes] = useState(
     initial?.duration_minutes ?? 60
   );
+  // Kept as text so the admin can clear the box and type any value (e.g. 1.125).
   const [marksPerQuestion, setMarksPerQuestion] = useState(
-    initial?.marks_per_question ?? 1
+    String(initial?.marks_per_question ?? 1.125)
   );
   const [negativeEnabled, setNegativeEnabled] = useState(
     initial?.negative_marking_enabled ?? true
   );
   const [negativeValue, setNegativeValue] = useState(
-    initial?.negative_mark_value ?? 0.25
+    String(initial?.negative_mark_value ?? 0.25)
   );
   const [shuffleQuestions, setShuffleQuestions] = useState(
     initial?.shuffle_questions ?? true
@@ -344,7 +345,7 @@ export function ExamFormClient({
             required
             disabled={locked}
             value={marksPerQuestion}
-            onChange={(e) => setMarksPerQuestion(Number(e.target.value))}
+            onChange={(e) => setMarksPerQuestion(e.target.value)}
             className="mt-1.5 w-full rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#9E3E28] focus:outline-none"
           />
         </div>
@@ -370,7 +371,7 @@ export function ExamFormClient({
               min={0}
               disabled={locked || !negativeEnabled}
               value={negativeValue}
-              onChange={(e) => setNegativeValue(Number(e.target.value))}
+              onChange={(e) => setNegativeValue(e.target.value)}
               className="w-28 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3 py-2 text-sm focus:border-[#9E3E28] focus:outline-none disabled:opacity-50"
             />
           </div>

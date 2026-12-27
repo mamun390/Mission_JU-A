@@ -304,7 +304,7 @@ export async function generateResultsExportBuffer(
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Results");
 
-  sheet.addRow([`Mission_JU-A — ${examTitle}`]).font = { bold: true, size: 13 };
+  sheet.addRow([`Mission JU-A Unit — ${examTitle}`]).font = { bold: true, size: 13 };
   sheet.addRow([]);
 
   const header = sheet.addRow([

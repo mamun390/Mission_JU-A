@@ -53,7 +53,7 @@ export async function GET(
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="Mission_JU-A_Results_${examId.slice(0, 8)}.xlsx"`,
+      "Content-Disposition": `attachment; filename="Mission_JU-A_Unit_Results_${examId.slice(0, 8)}.xlsx"`,
     },
   });
 }

@@ -75,7 +75,7 @@ export default async function ExamRunnerPage({
       initial={{
         attemptId: attempt.id,
         examId: attempt.exam_id,
-        examTitle: attempt.exams?.title ?? "Mission_JU-A Exam",
+        examTitle: attempt.exams?.title ?? "Mission JU-A Unit Exam",
         mode: attempt.attempt_type,
         expiresAt: attempt.expires_at,
         serverNow: now.toISOString(),

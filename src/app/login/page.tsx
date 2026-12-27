@@ -50,7 +50,7 @@ function LoginFormInner() {
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#9E3E28] text-base font-bold text-[#FAF7F2]">
             JU
           </span>
-          <span className="text-xl font-bold text-[#7C2D1D]">Mission_JU-A</span>
+          <span className="text-xl font-bold text-[#7C2D1D]">Mission JU-A Unit</span>
         </Link>
 
         <h1 className="mt-5 text-2xl font-bold text-[#7C2D1D]">লগইন করুন</h1>

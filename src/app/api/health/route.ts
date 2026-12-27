@@ -17,7 +17,7 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      service: "Mission_JU-A",
+      service: "Mission JU-A Unit",
       database: "connected",
       timestamp: new Date().toISOString(),
     });

@@ -10,7 +10,7 @@ const hindSiliguri = Hind_Siliguri({
 });
 
 export const metadata: Metadata = {
-  title: "Mission_JU-A — JU A Unit Admission Preparation",
+  title: "Mission JU-A Unit — JU A Unit Admission Preparation",
   description:
     "জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতির অনলাইন MCQ পরীক্ষা ও মেরিট প্ল্যাটফর্ম।",
 };
