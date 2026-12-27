@@ -9,9 +9,11 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  MessageCircle,
   Shield,
   User,
 } from "lucide-react";
+import { DiscountPromoCard } from "@/components/layout/DiscountPromoCard";
 
 export interface ShellUser {
   id: string;
@@ -62,9 +64,11 @@ export function AppShell({
       <header className="sticky top-0 z-30 border-b border-[#E6DDD4] bg-[#FFFDF9]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#9E3E28] text-base font-bold text-[#FAF7F2] shadow-sm">
-              JU
-            </span>
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit"
+              className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm ring-1 ring-[#E6DDD4]"
+            />
             <div className="leading-tight">
               <span className="block text-lg font-bold text-[#7C2D1D]">
                 Mission JU-A Unit
@@ -149,17 +153,38 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4">
+          <DiscountPromoCard />
+        </div>
+        {children}
+      </main>
 
       <footer className="mt-16 border-t border-[#E6DDD4] bg-[#5C1F14] text-[#F5EBE6]">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:text-left">
-          <div>
-            <p className="text-base font-bold text-[#FAF7F2]">Mission JU-A Unit</p>
-            <p className="text-xs text-[#F5EBE6]/80">
-              জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতি • অনলাইন MCQ পরীক্ষা প্ল্যাটফর্ম
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit"
+              className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm"
+            />
+            <div>
+              <p className="text-base font-bold text-[#FAF7F2]">Mission JU-A Unit</p>
+              <p className="text-xs text-[#F5EBE6]/80">
+                জাহাঙ্গীরনগর বিশ্ববিদ্যালয় A ইউনিট ভর্তি প্রস্তুতি • অনলাইন MCQ পরীক্ষা প্ল্যাটফর্ম
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
+            <a
+              href="https://wa.me/8801521570250"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-full bg-green-600/90 px-3 py-1 font-semibold text-white hover:bg-green-600"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              +8801521570250
+            </a>
             <Link href="/exams" className="hover:underline">
               এক্সামসমূহ
             </Link>

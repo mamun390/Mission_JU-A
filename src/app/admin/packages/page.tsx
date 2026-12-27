@@ -193,7 +193,7 @@ export default function AdminPackagesPage() {
             type="text"
             value={whatsappNumber}
             onChange={(e) => setWhatsappNumber(e.target.value)}
-            placeholder="যেমন: 8801712345678 বা 01712345678"
+            placeholder="যেমন: +8801521570250"
             className="min-w-[260px] flex-1 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] px-3.5 py-2.5 text-sm"
           />
           <button

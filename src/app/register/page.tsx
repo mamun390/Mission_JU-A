@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Package, ShieldCheck, UserPlus } from "lucide-react";
 import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
+import { DiscountPromoCard } from "@/components/layout/DiscountPromoCard";
 
 interface PackageItem {
   id: string;
@@ -120,8 +121,16 @@ function RegisterFormInner() {
 
   if (registeredInfo) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-12">
         <div className="w-full max-w-lg space-y-5 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
+          <Link href="/" className="inline-flex items-center gap-2.5">
+            <img
+              src="/images/site-logo.png"
+              alt="Mission JU-A Unit"
+              className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm ring-1 ring-[#E6DDD4]"
+            />
+            <span className="text-xl font-bold text-[#7C2D1D]">Mission JU-A Unit</span>
+          </Link>
           <div>
             <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
               রেজিস্ট্রেশন সফল হয়েছে!
@@ -160,17 +169,23 @@ function RegisterFormInner() {
             </Link>
           </div>
         </div>
+
+        <div className="w-full max-w-lg">
+          <DiscountPromoCard compact />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-md sm:p-8">
-        <Link href="/" className="inline-flex items-center gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#9E3E28] text-base font-bold text-[#FAF7F2]">
-            JU
-          </span>
+        <Link href="/" className="inline-flex items-center gap-2.5">
+          <img
+            src="/images/site-logo.png"
+            alt="Mission JU-A Unit"
+            className="h-10 w-10 shrink-0 rounded-xl bg-[#FAF7F2] object-contain p-0.5 shadow-sm ring-1 ring-[#E6DDD4]"
+          />
           <span className="text-xl font-bold text-[#7C2D1D]">Mission JU-A Unit</span>
         </Link>
 
@@ -337,6 +352,10 @@ function RegisterFormInner() {
             লগইন করুন
           </Link>
         </div>
+      </div>
+
+      <div className="w-full max-w-md">
+        <DiscountPromoCard compact />
       </div>
     </div>
   );

@@ -111,7 +111,7 @@ export function WhatsAppPaymentCard({
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-green-700"
             >
               <MessageCircle className="h-5 w-5" />
-              WhatsApp-এ পেমেন্টের জন্য কথা বলুন
+              WhatsApp-এ পেমেন্টের জন্য কথা বলুন ({whatsappNumber})
             </a>
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
