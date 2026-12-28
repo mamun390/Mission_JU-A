@@ -1,6 +1,7 @@
 import { BookOpen, Layers, Package } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
+import { buildPackageAccess, canAccessPackage } from "@/lib/exams/access";
 import { AppShell } from "@/components/layout/AppShell";
 import { FreeDemoBannerCard } from "@/components/exams/FreeDemoBannerCard";
 import { PackageEnrollButton } from "@/components/packages/PackageEnrollButton";
@@ -29,7 +30,7 @@ export default async function PackagesPage() {
       user
         ? supabase
             .from("package_enrollments")
-            .select("package_id, status")
+            .select("package_id, status, exam_packages(includes_all_packages)")
             .eq("user_id", user.id)
         : Promise.resolve({ data: [] }),
       supabase
@@ -60,6 +61,7 @@ export default async function PackagesPage() {
   for (const enr of enrollments ?? []) {
     enrollmentMap.set(enr.package_id, enr.status);
   }
+  const access = buildPackageAccess(enrollments ?? []);
 
   return (
     <AppShell user={user}>
@@ -91,8 +93,14 @@ export default async function PackagesPage() {
         {packages && packages.length > 0 ? (
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {packages.map((pkg) => {
-              const status = enrollmentMap.get(pkg.id) ?? "NONE";
-              const publishedCount = examCountMap.get(pkg.id) ?? 0;
+              // The Combine package gives access to every package, so those show as approved.
+              const status = canAccessPackage(access, pkg.id)
+                ? "APPROVED"
+                : (enrollmentMap.get(pkg.id) ?? "NONE");
+              // The Combine package holds every package's exams.
+              const publishedCount = pkg.includes_all_packages
+                ? (exams ?? []).length
+                : (examCountMap.get(pkg.id) ?? 0);
 
               return (
                 <article

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Award, BadgeCheck, BookOpen, CheckCircle2, Package } from "lucide-react";
+import { ArrowLeft, Award, BadgeCheck, BookOpen, CheckCircle2, Layers, Package } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSupabaseAdmin } from "@/lib/db/supabase-admin";
 import {
@@ -11,15 +11,25 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import { ExamCard, type MyExamStatus, type PublicExamCardItem } from "@/components/exams/ExamCard";
-import { compareExamTitles } from "@/lib/exams/grouping";
-import { isStaffRole } from "@/lib/exams/access";
+import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
+import { compareExamTitles, groupExamsByPackage } from "@/lib/exams/grouping";
+import { buildPackageAccess, canAccessPackage, isStaffRole } from "@/lib/exams/access";
 
 export const dynamic = "force-dynamic";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const toBn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
-/** One enrolled course: only this package's exams and the student's own results in it. */
+const EXAM_COLUMNS =
+  "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, exam_packages(id, title), questions(count)";
+const ATTEMPT_COLUMNS =
+  "id, exam_id, attempt_type, status, started_at, submitted_at, expires_at, final_score, total_marks, exams!inner(title, exam_mode, status, package_id, live_end_at, result_policy, result_release_at, exam_packages(title))";
+
+/**
+ * One enrolled course: only this package's exams and the student's own results in it.
+ * The Combine course (a package that includes all packages) shows every package's
+ * exams instead, one section per package.
+ */
 export default async function CoursePage({
   params,
 }: {
@@ -34,47 +44,55 @@ export default async function CoursePage({
   }
 
   const supabase = getSupabaseAdmin();
-  const [{ data: pkg }, { data: enrollment }] = await Promise.all([
+  const [{ data: pkg }, { data: myEnrollments }] = await Promise.all([
     supabase
       .from("exam_packages")
-      .select("id, title, subjects")
+      .select("id, title, subjects, includes_all_packages")
       .eq("id", packageId)
       .maybeSingle(),
     supabase
       .from("package_enrollments")
-      .select("status")
+      .select("package_id, status, exam_packages(includes_all_packages)")
       .eq("user_id", user.id)
-      .eq("package_id", packageId)
-      .maybeSingle(),
+      .eq("status", "APPROVED"),
   ]);
 
   if (!pkg) {
     notFound();
   }
-  // Only students approved in this package (and staff) can open its course page.
-  if (!isStaffRole(user.role) && enrollment?.status !== "APPROVED") {
+  const isCombine = pkg.includes_all_packages;
+  const access = buildPackageAccess(myEnrollments ?? []);
+  const isStaff = isStaffRole(user.role);
+  // The Combine course opens only for students approved in it; any other course opens
+  // for students approved in it directly or through the Combine package.
+  const allowed =
+    isStaff || (isCombine ? access.approvedIds.has(pkg.id) : canAccessPackage(access, pkg.id));
+  if (!allowed) {
     redirect("/dashboard");
   }
 
   const now = new Date();
   // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
-  const [{ data: exams }, { data: attempts }] = await Promise.all([
-    supabase
-      .from("exams")
-      .select(
-        "id, title, description, category, exam_mode, package_id, live_start_at, live_end_at, duration_minutes, marks_per_question, negative_marking_enabled, negative_mark_value, result_policy, result_release_at, status, questions(count)"
-      )
-      .eq("package_id", packageId)
-      .eq("status", "PUBLISHED"),
-    supabase
-      .from("exam_attempts")
-      .select(
-        "id, exam_id, attempt_type, status, started_at, submitted_at, expires_at, final_score, total_marks, exams!inner(title, exam_mode, status, package_id, live_end_at, result_policy, result_release_at)"
-      )
-      .eq("user_id", user.id)
-      .eq("exams.package_id", packageId)
-      .eq("exams.status", "PUBLISHED")
-      .order("created_at", { ascending: false }),
+  const examsQuery = supabase.from("exams").select(EXAM_COLUMNS).eq("status", "PUBLISHED");
+  const attemptsQuery = supabase
+    .from("exam_attempts")
+    .select(ATTEMPT_COLUMNS)
+    .eq("user_id", user.id)
+    .eq("exams.status", "PUBLISHED")
+    .order("created_at", { ascending: false });
+
+  const [{ data: exams }, { data: attempts }, { data: packages }] = await Promise.all([
+    isCombine ? examsQuery.not("package_id", "is", null) : examsQuery.eq("package_id", pkg.id),
+    isCombine
+      ? attemptsQuery.not("exams.package_id", "is", null)
+      : attemptsQuery.eq("exams.package_id", pkg.id),
+    isCombine
+      ? supabase
+          .from("exam_packages")
+          .select("id, title")
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
   ]);
 
   const courseExams: PublicExamCardItem[] = (exams ?? [])
@@ -82,7 +100,7 @@ export default async function CoursePage({
       const qCount = questions[0]?.count ?? 0;
       return {
         ...exam,
-        packageTitle: pkg.title,
+        packageTitle: exam.exam_packages?.title ?? pkg.title,
         questionCount: qCount,
         totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
         lifecycle: computeExamLifecycle(exam, now),
@@ -91,6 +109,8 @@ export default async function CoursePage({
       };
     })
     .sort(compareExamTitles);
+  // Combine course: one section per package, each in Model-01 order.
+  const groups = isCombine ? groupExamsByPackage(courseExams, packages ?? []) : [];
 
   const myStatus = new Map<string, MyExamStatus>();
   for (const a of attempts ?? []) {
@@ -120,8 +140,14 @@ export default async function CoursePage({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
               <BadgeCheck className="h-3.5 w-3.5" />
-              {isStaffRole(user.role) && enrollment?.status !== "APPROVED" ? "স্টাফ প্রিভিউ" : "এনরোলড"}
+              {isStaff && !access.approvedIds.has(pkg.id) ? "স্টাফ প্রিভিউ" : "এনরোলড"}
             </span>
+            {isCombine && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                <Layers className="h-3.5 w-3.5" />
+                সব প্যাকেজ অন্তর্ভুক্ত
+              </span>
+            )}
             {pkg.subjects && (
               <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-medium text-[#7C2D1D]">
                 {pkg.subjects}
@@ -155,15 +181,34 @@ export default async function CoursePage({
             <BookOpen className="h-5 w-5 text-[#9E3E28]" />
             এই কোর্সের এক্সামসমূহ
           </h2>
-          {courseExams.length > 0 ? (
+          {courseExams.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 text-sm text-[#5C4D47]">
+              এই কোর্সে এখনো কোনো এক্সাম প্রকাশিত হয়নি।
+            </div>
+          ) : isCombine ? (
+            <>
+              {groups.length > 1 && (
+                <nav aria-label="প্যাকেজ অনুযায়ী এক্সাম" className="mt-4 flex flex-wrap gap-2">
+                  {groups.map((g) => (
+                    <a
+                      key={g.key}
+                      href={`#package-${g.key}`}
+                      className="rounded-full border border-[#E6DDD4] bg-[#FFFDF9] px-3 py-1.5 text-xs font-semibold text-[#5C4D47] transition hover:bg-[#F5EBE6] hover:text-[#7C2D1D]"
+                    >
+                      {g.title} ({toBn(g.exams.length)})
+                    </a>
+                  ))}
+                </nav>
+              )}
+              <div className="mt-6">
+                <ExamPackageSections groups={groups} myStatus={myStatus} showCourseLinks={false} />
+              </div>
+            </>
+          ) : (
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courseExams.map((exam) => (
                 <ExamCard key={exam.id} exam={exam} myStatus={myStatus.get(exam.id)} hidePackage />
               ))}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 text-sm text-[#5C4D47]">
-              এই কোর্সে এখনো কোনো এক্সাম প্রকাশিত হয়নি।
             </div>
           )}
         </section>
@@ -186,6 +231,9 @@ export default async function CoursePage({
                     <div>
                       <p className="font-bold text-[#7C2D1D]">{a.exams?.title ?? "এক্সাম"}</p>
                       <p className="mt-0.5 text-xs text-[#5C4D47]">
+                        {isCombine && a.exams?.exam_packages?.title && (
+                          <span className="font-semibold text-[#7C2D1D]">{a.exams.exam_packages.title} • </span>
+                        )}
                         {a.attempt_type === "OFFICIAL_LIVE" ? "অফিশিয়াল লাইভ" : "রি-এক্সাম / সেল্ফ টেস্ট"} •{" "}
                         {formatDhakaDateTime(a.submitted_at ?? a.started_at)}
                       </p>

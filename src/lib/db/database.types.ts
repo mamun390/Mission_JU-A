@@ -291,6 +291,7 @@ export type Database = {
           created_by: string | null
           description: string | null
           id: string
+          includes_all_packages: boolean
           is_active: boolean
           planned_exam_count: number
           prep_focus: string
@@ -307,6 +308,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           id?: string
+          includes_all_packages?: boolean
           is_active?: boolean
           planned_exam_count?: number
           prep_focus: string
@@ -322,6 +324,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           id?: string
+          includes_all_packages?: boolean
           is_active?: boolean
           planned_exam_count?: number
           prep_focus?: string

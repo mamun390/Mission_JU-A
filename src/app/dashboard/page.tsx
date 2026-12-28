@@ -22,7 +22,7 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import type { PublicExamCardItem } from "@/components/exams/ExamCard";
-import { examVisibleToViewer } from "@/lib/exams/access";
+import { buildPackageAccess, examVisibleToViewer } from "@/lib/exams/access";
 import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
     supabase
       .from("package_enrollments")
       .select(
-        "id, package_id, status, exam_packages(id, title, price_bdt)"
+        "id, package_id, status, exam_packages(id, title, price_bdt, includes_all_packages)"
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
@@ -83,13 +83,12 @@ export default async function DashboardPage() {
       .in("status", ["SUBMITTED", "AUTO_SUBMITTED", "EXPIRED"]),
   ]);
 
-  // A student only sees exams of the packages they are approved in, plus free exams.
-  const approvedPackageIds = new Set(
-    (enrollments ?? []).filter((e) => e.status === "APPROVED").map((e) => e.package_id)
-  );
+  // A student only sees exams of the packages they can access (directly or through
+  // the Combine package), plus free exams.
+  const access = buildPackageAccess(enrollments ?? []);
 
   const enriched: PublicExamCardItem[] = (exams ?? [])
-    .filter((exam) => examVisibleToViewer(exam, user, approvedPackageIds))
+    .filter((exam) => examVisibleToViewer(exam, user, access))
     .map(({ questions, ...exam }) => {
       const qCount = questions[0]?.count ?? 0;
       return {
@@ -122,7 +121,10 @@ export default async function DashboardPage() {
   const myCourses = (enrollments ?? [])
     .filter((e) => e.status === "APPROVED")
     .map((e) => {
-      const courseExams = enriched.filter((x) => x.package_id === e.package_id);
+      // The Combine course holds every package's exams.
+      const courseExams = e.exam_packages?.includes_all_packages
+        ? enriched.filter((x) => x.package_id)
+        : enriched.filter((x) => x.package_id === e.package_id);
       return {
         packageId: e.package_id,
         title: e.exam_packages?.title ?? "প্যাকেজ",

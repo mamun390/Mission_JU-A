@@ -47,7 +47,10 @@ export async function GET() {
     whatsappNumber: setting?.value ?? "",
     packages: (packages ?? []).map((p) => ({
       ...p,
-      publishedExamCount: publishedCountMap.get(p.id) ?? 0,
+      // The Combine package holds every package's exams.
+      publishedExamCount: p.includes_all_packages
+        ? (exams ?? []).length
+        : (publishedCountMap.get(p.id) ?? 0),
     })),
   });
 }

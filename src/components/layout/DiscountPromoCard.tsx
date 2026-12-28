@@ -198,8 +198,8 @@ export function DiscountPromoCard({
                   : "text-sm leading-relaxed sm:text-base"
             }`}
           >
-            আপনি যেকোনো একটি প্যাকেজ এনরোল করে থাকলে অন্য আরেকটি প্যাকেজ
-            এনরোলমেন্টে পাচ্ছেন{" "}
+            যেকোনো প্যাকেজে এনরোল করলে অন্য যেকোনো একটি নির্ধারিত প্যাকেজে
+            পাবেন{" "}
             <strong className="font-extrabold text-[#FDE047]">
               ৪০% ডিসকাউন্ট
             </strong>

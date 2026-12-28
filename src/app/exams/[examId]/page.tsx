@@ -62,9 +62,11 @@ export default async function ExamBriefingPage({
   } | null = null;
   let activePracticeAttempt: { id: string; expires_at: string } | null = null;
   let enrollmentStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED" = "NONE";
+  // The Combine package the student is approved in, which unlocks every package's exams.
+  let combinePackageId: string | null = null;
 
   if (user) {
-    const [{ data: attempts }, enrollmentRes] = await Promise.all([
+    const [{ data: attempts }, enrollmentRes, { data: combine }] = await Promise.all([
       supabase
         .from("exam_attempts")
         .select("id, attempt_type, status, expires_at, final_score")
@@ -79,10 +81,25 @@ export default async function ExamBriefingPage({
             .eq("package_id", exam.package_id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
+      exam.package_id
+        ? supabase
+            .from("package_enrollments")
+            .select("package_id, exam_packages!inner(includes_all_packages)")
+            .eq("user_id", user.id)
+            .eq("status", "APPROVED")
+            .eq("exam_packages.includes_all_packages", true)
+            .limit(1)
+        : Promise.resolve({ data: [] }),
     ]);
+    combinePackageId = combine?.[0]?.package_id ?? null;
 
     if (enrollmentRes.data?.status) {
       enrollmentStatus = enrollmentRes.data.status;
+    }
+    if (combinePackageId && enrollmentStatus !== "APPROVED") {
+      enrollmentStatus = "APPROVED";
+    } else {
+      combinePackageId = null;
     }
 
     for (const a of attempts ?? []) {
@@ -110,18 +127,22 @@ export default async function ExamBriefingPage({
   const lifecycle = computeExamLifecycle(exam, now);
   const practiceAvailable = canTakePractice(exam, now);
   const resultReleased = isResultReleased(exam, now);
-  // An exam of the student's own course leads back to that course, not to the full list.
-  const backToCourse = Boolean(exam.package_id) && enrollmentStatus === "APPROVED";
+  // An exam of the student's own course leads back to that course (or to the Combine
+  // course that unlocked it), not to the full list.
+  const courseHref =
+    exam.package_id && enrollmentStatus === "APPROVED"
+      ? `/courses/${combinePackageId ?? exam.package_id}`
+      : null;
 
   return (
     <AppShell user={user}>
       <div className="mx-auto max-w-4xl px-4 py-8">
         <Link
-          href={backToCourse ? `/courses/${exam.package_id}` : "/exams"}
+          href={courseHref ?? "/exams"}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7C2D1D] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          {backToCourse ? "কোর্সে ফিরে যান" : "এক্সামসমূহে ফিরে যান"}
+          {courseHref ? "কোর্সে ফিরে যান" : "এক্সামসমূহে ফিরে যান"}
         </Link>
 
         <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-sm sm:p-8">

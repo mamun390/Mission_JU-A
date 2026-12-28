@@ -20,7 +20,7 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import { ExamCard, type PublicExamCardItem } from "@/components/exams/ExamCard";
-import { examVisibleToViewer } from "@/lib/exams/access";
+import { buildPackageAccess, canAccessPackage, examVisibleToViewer } from "@/lib/exams/access";
 import { FreeDemoBannerCard } from "@/components/exams/FreeDemoBannerCard";
 import { PackageEnrollButton } from "@/components/packages/PackageEnrollButton";
 
@@ -59,7 +59,7 @@ export default async function HomePage() {
       user
         ? supabase
             .from("package_enrollments")
-            .select("package_id, status")
+            .select("package_id, status, exam_packages(includes_all_packages)")
             .eq("user_id", user.id)
         : Promise.resolve({ data: [] }),
       supabase
@@ -76,14 +76,13 @@ export default async function HomePage() {
     enrollmentMap.set(enr.package_id, enr.status);
   }
 
-  // A signed-in student sees only their approved packages' exams and free exams.
-  const approvedPackageIds = new Set(
-    [...enrollmentMap].filter(([, status]) => status === "APPROVED").map(([id]) => id)
-  );
+  // A signed-in student sees only the packages they can access (directly or through
+  // the Combine package) and free exams.
+  const access = buildPackageAccess(enrollments ?? []);
 
   // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
   const enriched: PublicExamCardItem[] = (exams ?? [])
-    .filter((exam) => examVisibleToViewer(exam, user, approvedPackageIds))
+    .filter((exam) => examVisibleToViewer(exam, user, access))
     .map(({ questions, ...exam }) => {
       const qCount = questions[0]?.count ?? 0;
       return {
@@ -287,7 +286,9 @@ export default async function HomePage() {
                     packageTitle={pkg.title}
                     priceBdt={pkg.price_bdt}
                     isLoggedIn={Boolean(user)}
-                    enrollmentStatus={enrollmentMap.get(pkg.id) ?? "NONE"}
+                    enrollmentStatus={
+                      canAccessPackage(access, pkg.id) ? "APPROVED" : (enrollmentMap.get(pkg.id) ?? "NONE")
+                    }
                     studentCode={user?.studentCode}
                     studentName={user?.name}
                     phone={user?.phone}

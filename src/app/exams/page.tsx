@@ -11,7 +11,12 @@ import { AppShell } from "@/components/layout/AppShell";
 import type { PublicExamCardItem } from "@/components/exams/ExamCard";
 import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
 import { groupExamsByPackage } from "@/lib/exams/grouping";
-import { examVisibleToViewer, isStaffRole } from "@/lib/exams/access";
+import {
+  buildPackageAccess,
+  canAccessPackage,
+  examVisibleToViewer,
+  isStaffRole,
+} from "@/lib/exams/access";
 
 export const dynamic = "force-dynamic";
 
@@ -43,17 +48,21 @@ export default async function ExamsPage({
     user
       ? supabase
           .from("package_enrollments")
-          .select("package_id")
+          .select("package_id, exam_packages(includes_all_packages)")
           .eq("user_id", user.id)
           .eq("status", "APPROVED")
-      : Promise.resolve({ data: [] as { package_id: string }[] }),
+      : Promise.resolve({ data: [] }),
   ]);
-  const enrolledPackageIds = new Set((enrollments ?? []).map((e) => e.package_id));
-  // A signed-in student sees only their approved packages' exams and free exams.
+  // A signed-in student sees only the packages they can access (directly or through
+  // the Combine package) and free exams.
+  const access = buildPackageAccess(enrollments ?? []);
+  const enrolledPackageIds = new Set(
+    (packages ?? []).map((p) => p.id).filter((id) => canAccessPackage(access, id))
+  );
   const isStudent = Boolean(user) && !isStaffRole(user?.role);
 
   const allItems: PublicExamCardItem[] = (exams ?? [])
-    .filter((exam) => examVisibleToViewer(exam, user, enrolledPackageIds))
+    .filter((exam) => examVisibleToViewer(exam, user, access))
     .map(({ questions, ...exam }) => {
       const qCount = questions[0]?.count ?? 0;
       return {
