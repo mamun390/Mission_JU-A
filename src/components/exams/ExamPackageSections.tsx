@@ -1,11 +1,15 @@
-import { BadgeCheck, Package } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BadgeCheck, Package } from "lucide-react";
 import { ExamCard } from "@/components/exams/ExamCard";
 import type { ExamPackageGroup } from "@/lib/exams/grouping";
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const toBn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
-/** One section per package, each with its own heading and grid of exam cards. */
+/**
+ * One section per package, each with its own heading and grid of exam cards.
+ * An enrolled package's heading links to that course's own page.
+ */
 export function ExamPackageSections({ groups }: { groups: ExamPackageGroup[] }) {
   return (
     <div className="space-y-10">
@@ -26,6 +30,15 @@ export function ExamPackageSections({ groups }: { groups: ExamPackageGroup[] }) 
               <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-semibold text-[#7C2D1D]">
                 {toBn(group.exams.length)}টি এক্সাম
               </span>
+              {group.enrolled && group.packageId && (
+                <Link
+                  href={`/courses/${group.packageId}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#9E3E28] px-3 py-1 text-xs font-bold text-[#FAF7F2] hover:bg-[#7C2D1D]"
+                >
+                  কোর্সে প্রবেশ করুন
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </div>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

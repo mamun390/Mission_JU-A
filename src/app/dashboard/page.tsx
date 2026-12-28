@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   ArrowRight,
   Award,
+  BadgeCheck,
   BookOpen,
   CalendarDays,
   Clock,
@@ -21,11 +22,13 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import type { PublicExamCardItem } from "@/components/exams/ExamCard";
-import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
-import { groupExamsByPackage } from "@/lib/exams/grouping";
+import { examVisibleToViewer } from "@/lib/exams/access";
 import { WhatsAppPaymentCard } from "@/components/packages/WhatsAppPaymentCard";
 
 export const dynamic = "force-dynamic";
+
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const toBn = (n: number) => String(n).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
 export default async function DashboardPage() {
   const { user } = await getSessionUser();
@@ -41,7 +44,7 @@ export default async function DashboardPage() {
     { data: recentAttempts },
     { data: enrollments },
     { data: waSetting },
-    { data: packages },
+    { data: finishedAttempts },
   ] = await Promise.all([
     // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
     supabase
@@ -74,24 +77,31 @@ export default async function DashboardPage() {
       .eq("key", "whatsapp_number")
       .maybeSingle(),
     supabase
-      .from("exam_packages")
-      .select("id, title")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false }),
+      .from("exam_attempts")
+      .select("exam_id")
+      .eq("user_id", user.id)
+      .in("status", ["SUBMITTED", "AUTO_SUBMITTED", "EXPIRED"]),
   ]);
 
-  const enriched: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
-    const qCount = questions[0]?.count ?? 0;
-    return {
-      ...exam,
-      packageTitle: exam.exam_packages?.title ?? null,
-      questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
-      lifecycle: computeExamLifecycle(exam, now),
-      practiceAvailable: canTakePractice(exam, now),
-      resultReleased: isResultReleased(exam, now),
-    };
-  });
+  // A student only sees exams of the packages they are approved in, plus free exams.
+  const approvedPackageIds = new Set(
+    (enrollments ?? []).filter((e) => e.status === "APPROVED").map((e) => e.package_id)
+  );
+
+  const enriched: PublicExamCardItem[] = (exams ?? [])
+    .filter((exam) => examVisibleToViewer(exam, user, approvedPackageIds))
+    .map(({ questions, ...exam }) => {
+      const qCount = questions[0]?.count ?? 0;
+      return {
+        ...exam,
+        packageTitle: exam.exam_packages?.title ?? null,
+        questionCount: qCount,
+        totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
+        lifecycle: computeExamLifecycle(exam, now),
+        practiceAvailable: canTakePractice(exam, now),
+        resultReleased: isResultReleased(exam, now),
+      };
+    });
 
   // Exam calendar: scheduled live exams (upcoming or currently live) sorted chronologically
   const calendarExams = enriched
@@ -107,16 +117,20 @@ export default async function DashboardPage() {
         new Date(b.live_start_at!).getTime()
     );
 
-  const reExamAndSelfTests = enriched.filter(
-    (e) =>
-      e.exam_mode === "SELF_TEST" ||
-      (e.exam_mode === "SCHEDULED_LIVE" && e.practiceAvailable)
-  );
-  // One section per package (enrolled packages first); within a package, Model-01 comes first.
-  const approvedPackageIds = new Set(
-    (enrollments ?? []).filter((e) => e.status === "APPROVED").map((e) => e.package_id)
-  );
-  const reExamGroups = groupExamsByPackage(reExamAndSelfTests, packages ?? [], approvedPackageIds);
+  // Each approved package is a course of its own, opened on /courses/[packageId].
+  const finishedExamIds = new Set((finishedAttempts ?? []).map((a) => a.exam_id));
+  const myCourses = (enrollments ?? [])
+    .filter((e) => e.status === "APPROVED")
+    .map((e) => {
+      const courseExams = enriched.filter((x) => x.package_id === e.package_id);
+      return {
+        packageId: e.package_id,
+        title: e.exam_packages?.title ?? "প্যাকেজ",
+        examCount: courseExams.length,
+        doneCount: courseExams.filter((x) => finishedExamIds.has(x.id)).length,
+      };
+    });
+  const otherEnrollments = (enrollments ?? []).filter((e) => e.status !== "APPROVED");
   const whatsappNumber = waSetting?.value ?? "";
 
   return (
@@ -160,7 +174,7 @@ export default async function DashboardPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#9E3E28] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] hover:bg-[#7C2D1D]"
             >
               <BookOpen className="h-4 w-4" />
-              সব এক্সাম
+              এক্সামসমূহ
             </Link>
             <Link
               href="/my-results"
@@ -171,6 +185,89 @@ export default async function DashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* My courses: one card per approved package, each opening its own course page */}
+        <section id="my-courses">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-xl font-bold text-[#7C2D1D]">
+              <Package className="h-5 w-5 text-[#9E3E28]" />
+              আমার কোর্স
+            </h2>
+            <Link
+              href="/packages"
+              className="text-xs font-semibold text-[#9E3E28] hover:underline"
+            >
+              নতুন প্যাকেজে এনরোল করুন →
+            </Link>
+          </div>
+
+          {myCourses.length > 0 && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {myCourses.map((c) => (
+                <Link
+                  key={c.packageId}
+                  href={`/courses/${c.packageId}`}
+                  className="group flex flex-col justify-between rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-5 shadow-sm transition hover:border-[#9E3E28]/50 hover:shadow-md"
+                >
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      এনরোলড
+                    </span>
+                    <h3 className="mt-2 text-lg font-bold text-[#7C2D1D]">{c.title}</h3>
+                    <p className="mt-1 text-xs text-[#5C4D47]">
+                      {toBn(c.examCount)}টি এক্সাম • {toBn(c.doneCount)}টি দেওয়া হয়েছে
+                    </p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#F5EBE6]">
+                      <div
+                        className="h-full rounded-full bg-[#9E3E28]"
+                        style={{ width: `${c.examCount ? Math.round((c.doneCount / c.examCount) * 100) : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <span className="mt-4 inline-flex items-center justify-center gap-1 rounded-xl bg-[#9E3E28] px-4 py-2.5 text-sm font-semibold text-[#FAF7F2] group-hover:bg-[#7C2D1D]">
+                    কোর্সে প্রবেশ করুন
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {otherEnrollments.length > 0 && (
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              {otherEnrollments.map((enr) => (
+                <WhatsAppPaymentCard
+                  key={enr.id}
+                  studentCode={user.studentCode}
+                  studentName={user.name}
+                  phone={user.phone}
+                  packageTitle={enr.exam_packages?.title ?? "প্যাকেজ"}
+                  priceBdt={enr.exam_packages?.price_bdt ?? 0}
+                  status={enr.status}
+                  whatsappNumber={whatsappNumber}
+                />
+              ))}
+            </div>
+          )}
+
+          {myCourses.length === 0 && otherEnrollments.length === 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-5 text-sm">
+              <p className="text-[#5C4D47]">
+                আপনি এখনো কোনো এক্সাম প্যাকেজে এনরোল করেননি। আপনার স্টুডেন্ট ID:{" "}
+                <strong className="font-mono text-[#7C2D1D]">
+                  {user.studentCode}
+                </strong>
+              </p>
+              <Link
+                href="/packages"
+                className="rounded-xl bg-[#9E3E28] px-4 py-2 text-xs font-bold text-[#FAF7F2]"
+              >
+                প্যাকেজ বেছে নিন
+              </Link>
+            </div>
+          )}
+        </section>
 
         {/* Exam Calendar Section */}
         <section className="rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-sm">
@@ -250,72 +347,6 @@ export default async function DashboardPage() {
           ) : (
             <div className="mt-4 rounded-xl border border-[#E6DDD4] bg-[#FAF7F2] p-5 text-sm text-[#5C4D47]">
               এই মুহূর্তে ক্যালেন্ডারে কোনো আসন্ন লাইভ পরীক্ষা নির্ধারিত নেই।
-            </div>
-          )}
-        </section>
-
-        {/* Enrollments & WhatsApp Payment */}
-        <section>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-bold text-[#7C2D1D]">
-              আমার প্যাকেজ এনরোলমেন্ট
-            </h2>
-            <Link
-              href="/packages"
-              className="text-xs font-semibold text-[#9E3E28] hover:underline"
-            >
-              নতুন প্যাকেজে এনরোল করুন →
-            </Link>
-          </div>
-
-          {enrollments && enrollments.length > 0 ? (
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {enrollments.map((enr) => (
-                <WhatsAppPaymentCard
-                  key={enr.id}
-                  studentCode={user.studentCode}
-                  studentName={user.name}
-                  phone={user.phone}
-                  packageTitle={enr.exam_packages?.title ?? "প্যাকেজ"}
-                  priceBdt={enr.exam_packages?.price_bdt ?? 0}
-                  status={enr.status}
-                  whatsappNumber={whatsappNumber}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-5 text-sm">
-              <p className="text-[#5C4D47]">
-                আপনি এখনো কোনো এক্সাম প্যাকেজে এনরোল করেননি। আপনার স্টুডেন্ট ID:{" "}
-                <strong className="font-mono text-[#7C2D1D]">
-                  {user.studentCode}
-                </strong>
-              </p>
-              <Link
-                href="/packages"
-                className="rounded-xl bg-[#9E3E28] px-4 py-2 text-xs font-bold text-[#FAF7F2]"
-              >
-                প্যাকেজ বেছে নিন
-              </Link>
-            </div>
-          )}
-        </section>
-
-        {/* Self Test & Re-Exam / Missed Live Exams */}
-        <section>
-          <h2 className="text-xl font-bold text-[#7C2D1D]">
-            সেল্ফ টেস্ট ও রি-এক্সাম (মিস করলেও যেকোনো সময় দিন)
-          </h2>
-          <p className="mt-0.5 text-xs text-[#5C4D47]">
-            লাইভ এক্সাম শেষ হয়ে গেলে বা মিস করলেও নিচের পরীক্ষাগুলো যেকোনো সময় দিতে পারবেন।
-          </p>
-          {reExamGroups.length > 0 ? (
-            <div className="mt-4">
-              <ExamPackageSections groups={reExamGroups} />
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9] p-6 text-sm text-[#5C4D47]">
-              বর্তমানে কোনো সেল্ফ টেস্ট বা রি-এক্সাম নেই।
             </div>
           )}
         </section>

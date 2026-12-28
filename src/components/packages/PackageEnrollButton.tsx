@@ -47,11 +47,11 @@ export function PackageEnrollButton({
   if (status === "APPROVED") {
     return (
       <Link
-        href="/exams"
+        href={`/courses/${packageId}`}
         className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-green-300 bg-green-50 px-4 py-2.5 text-sm font-bold text-green-800"
       >
         <CheckCircle2 className="h-4 w-4" />
-        অনুমোদিত — এক্সামসমূহ দেখুন
+        অনুমোদিত — কোর্সে প্রবেশ করুন
       </Link>
     );
   }

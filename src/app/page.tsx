@@ -20,6 +20,7 @@ import {
 } from "@/lib/exam-lifecycle";
 import { AppShell } from "@/components/layout/AppShell";
 import { ExamCard, type PublicExamCardItem } from "@/components/exams/ExamCard";
+import { examVisibleToViewer } from "@/lib/exams/access";
 import { FreeDemoBannerCard } from "@/components/exams/FreeDemoBannerCard";
 import { PackageEnrollButton } from "@/components/packages/PackageEnrollButton";
 
@@ -41,7 +42,7 @@ export default async function HomePage() {
         )
         .eq("status", "PUBLISHED")
         .order("live_start_at", { ascending: false })
-        .limit(20),
+        .limit(200),
       supabase
         .from("notices")
         .select("id, title, body")
@@ -75,19 +76,26 @@ export default async function HomePage() {
     enrollmentMap.set(enr.package_id, enr.status);
   }
 
+  // A signed-in student sees only their approved packages' exams and free exams.
+  const approvedPackageIds = new Set(
+    [...enrollmentMap].filter(([, status]) => status === "APPROVED").map(([id]) => id)
+  );
+
   // questions(count) is counted in the database; fetching question rows instead is capped at 1000 rows.
-  const enriched: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
-    const qCount = questions[0]?.count ?? 0;
-    return {
-      ...exam,
-      packageTitle: exam.exam_packages?.title ?? null,
-      questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
-      lifecycle: computeExamLifecycle(exam, now),
-      practiceAvailable: canTakePractice(exam, now),
-      resultReleased: isResultReleased(exam, now),
-    };
-  });
+  const enriched: PublicExamCardItem[] = (exams ?? [])
+    .filter((exam) => examVisibleToViewer(exam, user, approvedPackageIds))
+    .map(({ questions, ...exam }) => {
+      const qCount = questions[0]?.count ?? 0;
+      return {
+        ...exam,
+        packageTitle: exam.exam_packages?.title ?? null,
+        questionCount: qCount,
+        totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
+        lifecycle: computeExamLifecycle(exam, now),
+        practiceAvailable: canTakePractice(exam, now),
+        resultReleased: isResultReleased(exam, now),
+      };
+    });
 
   const freeExams = enriched.filter((e) => e.exam_mode === "FREE_GUEST").slice(0, 3);
   const liveOrUpcoming = enriched

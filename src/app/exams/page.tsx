@@ -11,6 +11,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import type { PublicExamCardItem } from "@/components/exams/ExamCard";
 import { ExamPackageSections } from "@/components/exams/ExamPackageSections";
 import { groupExamsByPackage } from "@/lib/exams/grouping";
+import { examVisibleToViewer, isStaffRole } from "@/lib/exams/access";
 
 export const dynamic = "force-dynamic";
 
@@ -48,19 +49,23 @@ export default async function ExamsPage({
       : Promise.resolve({ data: [] as { package_id: string }[] }),
   ]);
   const enrolledPackageIds = new Set((enrollments ?? []).map((e) => e.package_id));
+  // A signed-in student sees only their approved packages' exams and free exams.
+  const isStudent = Boolean(user) && !isStaffRole(user?.role);
 
-  const allItems: PublicExamCardItem[] = (exams ?? []).map(({ questions, ...exam }) => {
-    const qCount = questions[0]?.count ?? 0;
-    return {
-      ...exam,
-      packageTitle: exam.exam_packages?.title ?? null,
-      questionCount: qCount,
-      totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
-      lifecycle: computeExamLifecycle(exam, now),
-      practiceAvailable: canTakePractice(exam, now),
-      resultReleased: isResultReleased(exam, now),
-    };
-  });
+  const allItems: PublicExamCardItem[] = (exams ?? [])
+    .filter((exam) => examVisibleToViewer(exam, user, enrolledPackageIds))
+    .map(({ questions, ...exam }) => {
+      const qCount = questions[0]?.count ?? 0;
+      return {
+        ...exam,
+        packageTitle: exam.exam_packages?.title ?? null,
+        questionCount: qCount,
+        totalMarks: Number((qCount * exam.marks_per_question).toFixed(3)),
+        lifecycle: computeExamLifecycle(exam, now),
+        practiceAvailable: canTakePractice(exam, now),
+        resultReleased: isResultReleased(exam, now),
+      };
+    });
 
   const filtered = allItems.filter((item) => {
     if (filter === "free") return item.exam_mode === "FREE_GUEST";
@@ -142,7 +147,9 @@ export default async function ExamsPage({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DDD4] bg-[#F5EBE6]/80 px-5 py-3.5">
           <p className="flex items-center gap-2 text-xs font-semibold text-[#7C2D1D] sm:text-sm">
             <Sparkles className="h-4 w-4 shrink-0 text-[#9E3E28]" />
-            সব প্যাকেজ এক্সামে অংশ নিতে আপনার পছন্দের প্যাকেজে এনরোল করুন।
+            {isStudent
+              ? "এখানে শুধু আপনার এনরোল করা কোর্সের এক্সাম আর ফ্রি এক্সাম দেখানো হচ্ছে। নতুন কোর্সে এনরোল করতে প্যাকেজসমূহ দেখুন।"
+              : "সব প্যাকেজ এক্সামে অংশ নিতে আপনার পছন্দের প্যাকেজে এনরোল করুন।"}
           </p>
           <Link
             href="/packages"

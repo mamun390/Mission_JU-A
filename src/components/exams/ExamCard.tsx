@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calendar, Clock, FileQuestion, Package, Trophy } from "lucide-react";
+import { Calendar, CheckCircle2, Clock, FileQuestion, Package, Trophy } from "lucide-react";
 import {
   formatDhakaDateTime,
   lifecycleLabelBn,
@@ -49,7 +49,18 @@ function badgeClasses(state: ComputedExamLifecycle): string {
   }
 }
 
-export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
+/** The viewer's own progress on this exam, shown as a small badge. */
+export type MyExamStatus = "DONE" | "IN_PROGRESS";
+
+export function ExamCard({
+  exam,
+  myStatus,
+  hidePackage = false,
+}: {
+  exam: PublicExamCardItem;
+  myStatus?: MyExamStatus;
+  hidePackage?: boolean;
+}) {
   const ctaLabel =
     exam.lifecycle === "FREE_OPEN"
       ? "লগইন ছাড়াই এক্সাম দিন"
@@ -75,14 +86,25 @@ export function ExamCard({ exam }: { exam: PublicExamCardItem }) {
             )}
             {lifecycleLabelBn(exam.lifecycle)}
           </span>
-          {exam.category && (
-            <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-medium text-[#7C2D1D]">
-              {exam.category}
+          {myStatus === "DONE" ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              দেওয়া হয়েছে
             </span>
+          ) : myStatus === "IN_PROGRESS" ? (
+            <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+              চলমান
+            </span>
+          ) : (
+            exam.category && (
+              <span className="rounded-full bg-[#F5EBE6] px-2.5 py-0.5 text-xs font-medium text-[#7C2D1D]">
+                {exam.category}
+              </span>
+            )
           )}
         </div>
 
-        {exam.packageTitle && (
+        {exam.packageTitle && !hidePackage && (
           <div className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#F5EBE6]/80 px-2 py-0.5 text-[11px] font-bold text-[#7C2D1D]">
             <Package className="h-3 w-3" />
             প্যাকেজ: {exam.packageTitle}

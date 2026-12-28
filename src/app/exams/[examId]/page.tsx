@@ -110,16 +110,18 @@ export default async function ExamBriefingPage({
   const lifecycle = computeExamLifecycle(exam, now);
   const practiceAvailable = canTakePractice(exam, now);
   const resultReleased = isResultReleased(exam, now);
+  // An exam of the student's own course leads back to that course, not to the full list.
+  const backToCourse = Boolean(exam.package_id) && enrollmentStatus === "APPROVED";
 
   return (
     <AppShell user={user}>
       <div className="mx-auto max-w-4xl px-4 py-8">
         <Link
-          href="/exams"
+          href={backToCourse ? `/courses/${exam.package_id}` : "/exams"}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#7C2D1D] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" />
-          এক্সামসমূহে ফিরে যান
+          {backToCourse ? "কোর্সে ফিরে যান" : "এক্সামসমূহে ফিরে যান"}
         </Link>
 
         <div className="mt-4 rounded-2xl border border-[#E6DDD4] bg-[#FFFDF9]/95 p-6 shadow-sm sm:p-8">
